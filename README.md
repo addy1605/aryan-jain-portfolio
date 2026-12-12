@@ -14,7 +14,7 @@ Plain HTML, CSS and ES modules. No build step.
 |---|---|
 | Name, role, contact links, client-name toggle | `js/config.js` |
 | Projects, principles, skills, headline numbers | `js/data.js` |
-| Illustration and camera framings | `js/figure.js` |
+| 3D stadium, figure and camera framings | `js/scene.js` (three.js from jsDelivr) |
 
 - `SHOW_CLIENT_NAMES` is `false` until client names are cleared for public use.
 - Every number carries a tag: `actual`, `projection`, `target` or `scope`. Never mark a projection as actual.
