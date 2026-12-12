@@ -7,47 +7,61 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = (t) => t * t * (3 - 2 * t);
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobileQuery = window.matchMedia('(max-width: 900px)');
 
-const SHOT_LABELS = {
-  full: 'Full view',
-  brain: 'Zoom: the brain',
-  hands: 'Zoom: the hands',
-  feet: 'Zoom: the feet',
-};
+const SHOT_LABELS = { full: 'Full view', brain: 'Zoom: the brain', hands: 'Zoom: the hands', feet: 'Zoom: the feet' };
 
-const state = {
-  chapter: 'intro',
-  chapterShot: 'full',
-  openId: null,
-  mode: 'think',
-  lastFocus: null,
-};
-
-/* ---------------- Static content ---------------- */
-
-function bindPerson() {
-  const map = { name: PERSON.name, company: PERSON.company, role: PERSON.role, positioning: PERSON.positioning };
-  $$('[data-bind]').forEach((el) => (el.textContent = map[el.dataset.bind] ?? ''));
-}
+/* ---------------- Content ---------------- */
 
 const tagHTML = (t) => `<span class="tag tag-${t}">${TAG_LABELS[t]}</span>`;
 const metricHTML = (m) =>
   `<li><span class="metric-value">${esc(m.value)}</span><span class="metric-label">${esc(m.label)}</span>${tagHTML(m.tag)}</li>`;
+const listHTML = (items) => `<ol class="steps-list">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
 
-function renderStatic() {
+function renderContent() {
+  const map = { name: PERSON.name, company: PERSON.company, role: PERSON.role, positioning: PERSON.positioning };
+  $$('[data-bind]').forEach((el) => (el.textContent = map[el.dataset.bind] ?? ''));
+
   $('#headlineMetrics').innerHTML = HEADLINE_METRICS.map(metricHTML).join('');
 
-  $('#projectList').innerHTML = PROJECTS.map(
-    (p, i) => `
-    <li><button class="project-btn" type="button" data-open="${p.id}">
-      <span class="project-num">${pad(i + 1)}</span>
-      <span class="project-name">${esc(p.title)}</span>
-      <span class="project-meta">${esc(p.category)} · ${esc(p.subtitle)}</span>
-    </button></li>`
+  $('#jumpList').innerHTML = PROJECTS.map(
+    (p, i) => `<li><a href="#p-${p.id}"><span>${pad(i + 1)}</span>${esc(p.short)}</a></li>`
   ).join('');
 
   $('#principles').innerHTML = PRINCIPLES.map((p) => `<li><strong>${esc(p.title)}</strong><span>${esc(p.text)}</span></li>`).join('');
+
+  // Two scroll stops per project: the brain (thinking), then the hands (building).
+  $('#work').innerHTML = PROJECTS.map((p, i) => {
+    const n = pad(i + 1);
+    const metrics = p.build.metrics.length
+      ? `<h4>Numbers</h4><ul class="metrics metrics-sm">${p.build.metrics.map(metricHTML).join('')}</ul>`
+      : '';
+    return `
+    <article class="step project think" id="p-${p.id}" data-shot="brain" data-project="${p.id}" data-index="${i}">
+      <div class="p-head">
+        <span class="p-num" aria-hidden="true">${n}</span>
+        <div>
+          <p class="eyebrow"><span class="mode-pill brain-pill">Brain</span> ${esc(p.category)}</p>
+          <h3 class="p-title">${esc(p.title)}</h3>
+          <p class="p-client">${esc(p.client)}</p>
+        </div>
+      </div>
+      <h4>The problem</h4><p>${esc(p.think.problem)}</p>
+      <h4>What I noticed</h4><p class="insight">${esc(p.think.insight)}</p>
+      <h4>The calls I made</h4>${listHTML(p.think.decisions)}
+    </article>
+    <article class="step project build" data-shot="hands" data-project="${p.id}" data-index="${i}" aria-label="${esc(p.title)}: what I built">
+      <p class="eyebrow"><span class="mode-pill hands-pill">Hands</span> ${n} · ${esc(p.short)}</p>
+      <h3 class="p-title sm">What I built</h3>
+      ${listHTML(p.build.items)}
+      <h4>Tools in hand</h4><ul class="chips">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      ${metrics}
+      <h4>Where it landed</h4><p class="outcome">${esc(p.build.outcome)}</p>
+    </article>`;
+  }).join('');
 
   $('#skills').innerHTML = SKILLS.map(
     (g) => `<div class="skill-group"><h3>${esc(g.group)}</h3><ul class="chips">${g.items.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`
@@ -64,174 +78,137 @@ function renderStatic() {
   $('#contactLinks').innerHTML = links.length ? links.join('') : '<p>Contact links are on their way.</p>';
 }
 
-/* ---------------- Figure + camera ---------------- */
+/* ---------------- Figure ---------------- */
 
 let svg;
-const cam = { cur: [...SHOTS.full], target: [...SHOTS.full], raf: 0 };
 
 function mountFigure() {
   $('#figureWrap').innerHTML = figureSVG({ jerseyName: PERSON.jersey.name, jerseyNumber: PERSON.jersey.number });
   svg = $('#figure');
-
   const positions = thoughtPositions(PROJECTS.length);
-  const thoughts = $('#thoughts', svg);
-  const links = $('#links', svg);
 
   PROJECTS.forEach((p, i) => {
     const { x, y } = positions[i];
-
     const line = document.createElementNS(SVG_NS, 'line');
     line.setAttribute('x1', HEAD.x);
     line.setAttribute('y1', HEAD.y - 40);
     line.setAttribute('x2', x.toFixed(1));
     line.setAttribute('y2', y.toFixed(1));
     line.dataset.id = p.id;
-    links.appendChild(line);
+    $('#links', svg).appendChild(line);
 
     const g = document.createElementNS(SVG_NS, 'g');
     g.setAttribute('class', 'thought');
     g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     g.setAttribute('tabindex', '0');
-    g.setAttribute('role', 'button');
-    g.setAttribute('aria-label', `Project ${i + 1}: ${p.title}`);
-    g.dataset.open = p.id;
+    g.setAttribute('role', 'link');
+    g.setAttribute('aria-label', `Go to project ${i + 1}: ${p.title}`);
+    g.dataset.goto = p.id;
     g.innerHTML = `
       <g class="thought-inner" style="transition-delay:${(i * 0.04).toFixed(2)}s">
         <circle r="26"/>
         <text class="t-num" text-anchor="middle" dy="6">${pad(i + 1)}</text>
         <text class="t-label" text-anchor="middle" y="46">${esc(p.short)}</text>
       </g>`;
-    thoughts.appendChild(g);
+    $('#thoughts', svg).appendChild(g);
   });
 }
 
-function setShot(name) {
-  document.body.dataset.view = name;
-  $('#camText').textContent = SHOT_LABELS[name];
-  cam.target = [...SHOTS[name]];
-  if (reduceMotion) {
-    cam.cur = [...cam.target];
-    svg.setAttribute('viewBox', cam.cur.join(' '));
-    return;
+/* ---------------- Scroll-linked camera ---------------- */
+
+let steps = [];
+let centers = [];
+const cam = { cur: [...SHOTS.full], target: [...SHOTS.full], raf: 0 };
+let active = null;
+
+function measure() {
+  steps = $$('.story [data-shot]');
+  centers = steps.map((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top + window.scrollY + r.height / 2;
+  });
+}
+
+function focusLine() {
+  // Where the reader's eye is: the middle of the visible text area.
+  if (mobileQuery.matches) {
+    const stageH = $('#stage').offsetHeight;
+    return window.scrollY + stageH + (window.innerHeight - stageH) * 0.45;
   }
-  if (!cam.raf) cam.raf = requestAnimationFrame(tick);
+  return window.scrollY + window.innerHeight * 0.5;
+}
+
+function onScroll() {
+  if (!steps.length) return;
+  const y = focusLine();
+  let i = 0;
+  while (i < centers.length - 1 && centers[i + 1] <= y) i++;
+
+  let shot;
+  let nearest;
+  if (y <= centers[0]) {
+    shot = SHOTS[steps[0].dataset.shot];
+    nearest = steps[0];
+  } else if (i >= centers.length - 1) {
+    shot = SHOTS[steps[i].dataset.shot];
+    nearest = steps[i];
+  } else {
+    const t = clamp((y - centers[i]) / (centers[i + 1] - centers[i]), 0, 1);
+    // Hold on each step, then glide to the next.
+    const e = smooth(clamp((t - 0.22) / 0.56, 0, 1));
+    const a = SHOTS[steps[i].dataset.shot];
+    const b = SHOTS[steps[i + 1].dataset.shot];
+    shot = a.map((v, k) => v + (b[k] - v) * e);
+    nearest = t < 0.5 ? steps[i] : steps[i + 1];
+  }
+
+  cam.target = shot;
+  if (reduceMotion) {
+    cam.cur = [...shot];
+    svg.setAttribute('viewBox', cam.cur.join(' '));
+  } else if (!cam.raf) {
+    cam.raf = requestAnimationFrame(tick);
+  }
+
+  if (nearest !== active) setActive(nearest);
+
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  $('#progressBar').style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
 }
 
 function tick() {
   let moving = false;
-  for (let i = 0; i < 4; i++) {
-    const d = cam.target[i] - cam.cur[i];
+  for (let k = 0; k < 4; k++) {
+    const d = cam.target[k] - cam.cur[k];
     if (Math.abs(d) > 0.05) {
-      cam.cur[i] += d * 0.085;
+      cam.cur[k] += d * 0.18;
       moving = true;
-    } else {
-      cam.cur[i] = cam.target[i];
-    }
+    } else cam.cur[k] = cam.target[k];
   }
   svg.setAttribute('viewBox', cam.cur.map((v) => v.toFixed(2)).join(' '));
   cam.raf = moving ? requestAnimationFrame(tick) : 0;
 }
 
-/* ---------------- Chapters (scroll) ---------------- */
+function setActive(step) {
+  active = step;
+  const view = step.dataset.shot;
+  document.body.dataset.view = view;
+  $$('.step.is-active').forEach((s) => s.classList.remove('is-active'));
+  step.classList.add('is-active');
 
-function watchChapters() {
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        const sec = e.target;
-        state.chapter = sec.id;
-        state.chapterShot = sec.dataset.shot;
-        $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === sec.id));
-        if (!state.openId) setShot(state.chapterShot);
-      });
-    },
-    { rootMargin: '-50% 0px -50% 0px' }
-  );
-  $$('.chapter').forEach((s) => io.observe(s));
-}
+  const pid = step.dataset.project;
+  const idx = pid ? Number(step.dataset.index) : -1;
+  const p = idx >= 0 ? PROJECTS[idx] : null;
 
-/* ---------------- Project panel ---------------- */
+  $$('.thought', svg).forEach((g) => g.classList.toggle('active', g.dataset.goto === pid));
+  $$('#links line', svg).forEach((l) => l.classList.toggle('active', l.dataset.id === pid));
+  $('#screenTitle', svg).textContent = p ? p.short : 'aryan.build';
+  $('#camText').textContent = p
+    ? `${view === 'brain' ? 'Brain' : 'Hands'} · ${pad(idx + 1)} ${p.short}`
+    : SHOT_LABELS[view];
 
-const panel = () => $('#panel');
-
-function listHTML(items) {
-  return `<ol class="steps">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
-}
-
-function renderPanel() {
-  const idx = PROJECTS.findIndex((p) => p.id === state.openId);
-  const p = PROJECTS[idx];
-  $('#panelKicker').textContent = `${pad(idx + 1)} · ${p.category}`;
-  $('#panelTitle').textContent = p.title;
-  $('#panelClient').textContent = p.client;
-  $('#panelCount').textContent = `${idx + 1} / ${PROJECTS.length}`;
-
-  $$('.tabs [role=tab]').forEach((t) => {
-    const on = t.dataset.mode === state.mode;
-    t.setAttribute('aria-selected', String(on));
-    t.tabIndex = on ? 0 : -1;
-  });
-
-  const body = $('#panelBody');
-  if (state.mode === 'think') {
-    body.innerHTML = `
-      <h4>The problem</h4><p>${esc(p.think.problem)}</p>
-      <h4>What I noticed</h4><p class="insight">${esc(p.think.insight)}</p>
-      <h4>The calls I made</h4>${listHTML(p.think.decisions)}
-      <button class="switch-cta" type="button" data-mode="build">Now zoom to the hands →</button>`;
-  } else {
-    const metrics = p.build.metrics.length
-      ? `<h4>Numbers</h4><ul class="panel-metrics">${p.build.metrics.map(metricHTML).join('')}</ul>`
-      : '';
-    body.innerHTML = `
-      <h4>What I built</h4>${listHTML(p.build.items)}
-      <h4>Tools in hand</h4><ul class="chips" style="margin-bottom:20px">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-      ${metrics}
-      <h4>Where it landed</h4><p class="outcome">${esc(p.build.outcome)}</p>
-      <button class="switch-cta" type="button" data-mode="think">← Back to the thinking</button>`;
-  }
-  body.scrollTop = 0;
-
-  // Sync the figure: highlight the bubble, label the laptop screen.
-  $$('.thought', svg).forEach((g) => g.classList.toggle('active', g.dataset.open === p.id));
-  $$('#links line', svg).forEach((l) => l.classList.toggle('active', l.dataset.id === p.id));
-  $$('.project-btn').forEach((b) => b.classList.toggle('active', b.dataset.open === p.id));
-  $('#screenTitle', svg).textContent = p.short;
-}
-
-function openProject(id, mode = 'think') {
-  if (!state.openId) state.lastFocus = document.activeElement;
-  state.openId = id;
-  state.mode = mode;
-  panel().hidden = false;
-  renderPanel();
-  setShot(mode === 'think' ? 'brain' : 'hands');
-  $('#panelTitle').focus({ preventScroll: true });
-}
-
-function setMode(mode) {
-  state.mode = mode;
-  renderPanel();
-  setShot(mode === 'think' ? 'brain' : 'hands');
-}
-
-function step(dir) {
-  const idx = PROJECTS.findIndex((p) => p.id === state.openId);
-  const next = PROJECTS[(idx + dir + PROJECTS.length) % PROJECTS.length];
-  state.openId = next.id;
-  renderPanel();
-  setShot(state.mode === 'think' ? 'brain' : 'hands');
-}
-
-function closeProject() {
-  if (!state.openId) return;
-  state.openId = null;
-  panel().hidden = true;
-  $$('.thought.active, #links line.active, .project-btn.active').forEach((el) => el.classList.remove('active'));
-  $('#screenTitle', svg).textContent = 'aryan.build';
-  setShot(state.chapterShot);
-  if (state.lastFocus && document.contains(state.lastFocus)) state.lastFocus.focus({ preventScroll: true });
+  const group = step.closest('[data-nav-group]')?.dataset.navGroup;
+  $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === group));
 }
 
 /* ---------------- Football ---------------- */
@@ -242,9 +219,8 @@ function kick() {
   kicking = true;
   const ball = $('#ball', svg);
   const goal = $('#goal', svg);
-  if (state.openId) closeProject();
-  if (state.chapter !== 'pitch') $('#pitch').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
-  setShot('feet');
+  const pitch = $('#pitch');
+  if (active !== pitch) pitch.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
   ball.classList.add('kicked');
   setTimeout(() => goal.classList.add('show'), 650);
   setTimeout(() => {
@@ -261,39 +237,47 @@ function kick() {
 
 /* ---------------- Events ---------------- */
 
+function goTo(id) {
+  const el = document.getElementById(`p-${id}`);
+  if (el) el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+}
+
 function wireEvents() {
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      onScroll();
+      ticking = false;
+    });
+  }, { passive: true });
+
+  const remeasure = () => { measure(); onScroll(); };
+  window.addEventListener('resize', remeasure);
+  window.addEventListener('load', remeasure);
+  if (document.fonts?.ready) document.fonts.ready.then(remeasure);
+  if ('ResizeObserver' in window) new ResizeObserver(remeasure).observe($('#story'));
+
   document.addEventListener('click', (e) => {
-    const opener = e.target.closest('[data-open]');
-    if (opener) return openProject(opener.dataset.open, 'think');
-    const modeBtn = e.target.closest('[data-mode]');
-    if (modeBtn && state.openId) return setMode(modeBtn.dataset.mode);
-    if (e.target.closest('#ball') || e.target.closest('#kickBtn')) return kick();
+    const t = e.target.closest('[data-goto]');
+    if (t) return goTo(t.dataset.goto);
+    if (e.target.closest('#ball') || e.target.closest('#kickBtn')) kick();
   });
 
-  // Keyboard for SVG buttons (thought bubbles, ball).
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') return closeProject();
-    const el = e.target.closest?.('[role=button]');
+    const el = e.target.closest?.('[data-goto], #ball');
     if (el && el.namespaceURI === SVG_NS && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }
-    if (state.openId && e.target.closest?.('.tabs') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-      setMode(state.mode === 'think' ? 'build' : 'think');
-      $(`.tabs [data-mode=${state.mode}]`).focus();
-    }
   });
-
-  $('#panelClose').addEventListener('click', closeProject);
-  $('#prevBtn').addEventListener('click', () => step(-1));
-  $('#nextBtn').addEventListener('click', () => step(1));
 }
 
 /* ---------------- Boot ---------------- */
 
-bindPerson();
-renderStatic();
+renderContent();
 mountFigure();
 wireEvents();
-watchChapters();
-setShot('full');
+measure();
+onScroll();
