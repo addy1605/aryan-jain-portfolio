@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aryan Jain — SEO strategist & builder</title>
+  <meta name="description" content="Aryan Jain's portfolio: the thinking behind each project, the hands-on work that built it, and a football at his feet." />
+  <meta name="theme-color" content="#0a1020" />
+  <meta property="og:title" content="Aryan Jain — SEO strategist & builder" />
+  <meta property="og:description" content="Step inside the brain, then look at the hands. A portfolio told through one figure." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e1262f'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='Impact,Arial Black,sans-serif' font-size='40' fill='%23f4efe4'%3E7%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-view="full">
+  <a class="skip" href="#story">Skip to content</a>
+
+  <header class="topbar">
+    <a href="#intro" class="mark" aria-label="Back to top"><span class="mark-num">7</span><span class="mark-name" data-bind="name"></span></a>
+    <nav aria-label="Sections">
+      <a href="#brain" data-nav="brain">Brain</a>
+      <a href="#hands" data-nav="hands">Hands</a>
+      <a href="#pitch" data-nav="pitch">Pitch</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <div class="stage" id="stage" aria-hidden="false">
+      <div class="pitch-lines" aria-hidden="true"></div>
+      <div class="figure-wrap" id="figureWrap"></div>
+      <p class="cam-chip" id="camChip" aria-live="polite"><span class="rec"></span><span id="camText">Full view</span></p>
+    </div>
+
+    <div class="story" id="story">
+      <section class="chapter" id="intro" data-shot="full" data-label="Full view">
+        <p class="eyebrow" data-bind="company"></p>
+        <h1><span class="hi">Hi, I'm</span> <span data-bind="name"></span></h1>
+        <p class="role" data-bind="role"></p>
+        <p class="lede" data-bind="positioning"></p>
+        <p class="lede soft">This page is me. Scroll and the camera moves: first into my <strong>brain</strong>, where each project started as a thought; then down to my <strong>hands</strong>, where it got built; and finally to the <strong>ball</strong> at my feet.</p>
+        <ul class="metrics" id="headlineMetrics"></ul>
+        <a class="cue" href="#brain">Zoom into the brain <span aria-hidden="true">↓</span></a>
+      </section>
+
+      <section class="chapter" id="brain" data-shot="brain" data-label="Zoom: the brain">
+        <p class="eyebrow">01 · The brain</p>
+        <h2>Every project started as a thought.</h2>
+        <p class="lede">Each bubble around my head is a project. Open one to see how I thought about it: the problem, what I noticed, and the calls I made. Then switch to the hands to see what I built.</p>
+        <ol class="projects" id="projectList"></ol>
+        <h3 class="sub">How I think, every time</h3>
+        <ul class="principles" id="principles"></ul>
+      </section>
+
+      <section class="chapter" id="hands" data-shot="hands" data-label="Zoom: the hands">
+        <p class="eyebrow">02 · The hands</p>
+        <h2>Then I build it myself.</h2>
+        <p class="lede">I don't stop at the strategy deck. The audit tool, the dashboards, the tracker, the video — these hands made them. Here's what's in the toolkit.</p>
+        <div class="skills" id="skills"></div>
+        <h3 class="sub">Also on the workbench</h3>
+        <ul class="also" id="also"></ul>
+      </section>
+
+      <section class="chapter" id="pitch" data-shot="feet" data-label="Zoom: the feet">
+        <p class="eyebrow">03 · The pitch</p>
+        <h2>Off the clock, it's football.</h2>
+        <p class="lede">Red jersey, number 7, ball at my feet — football is the thing I love outside work. On the pitch and in SEO, the goal comes from a hundred small touches nobody remembers.</p>
+        <button class="kick" id="kickBtn" type="button">Kick the ball <span aria-hidden="true">⚽︎</span></button>
+        <div class="contact" id="contact" tabindex="-1">
+          <h3>Let's talk</h3>
+          <div id="contactLinks" class="contact-links"></div>
+        </div>
+        <footer class="foot">
+          <p>Numbers are labelled <span class="tag tag-actual">Actual</span>, <span class="tag tag-projection">Projection</span>, <span class="tag tag-target">Target</span> or <span class="tag tag-scope">Scope</span>. Projections and targets are plans, not results.</p>
+          <p>Client work is described without brand names unless cleared for public use.</p>
+        </footer>
+      </section>
+    </div>
+  </main>
+
+  <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panelTitle" hidden>
+    <div class="panel-head">
+      <p class="panel-kicker" id="panelKicker"></p>
+      <button class="icon-btn" id="panelClose" type="button" aria-label="Close project">✕</button>
+    </div>
+    <h2 class="panel-title" id="panelTitle" tabindex="-1"></h2>
+    <p class="panel-client" id="panelClient"></p>
+    <div class="tabs" role="tablist" aria-label="Project view">
+      <button role="tab" id="tabThink" aria-controls="panelBody" data-mode="think"><span class="tab-ico" aria-hidden="true">◎</span> Brain<span class="tab-extra"> · how I thought</span></button>
+      <button role="tab" id="tabBuild" aria-controls="panelBody" data-mode="build"><span class="tab-ico" aria-hidden="true">✋︎</span> Hands<span class="tab-extra"> · what I built</span></button>
+    </div>
+    <div class="panel-body" id="panelBody" role="tabpanel"></div>
+    <div class="panel-foot">
+      <button class="ghost" id="prevBtn" type="button">← Previous</button>
+      <span id="panelCount" class="count"></span>
+      <button class="ghost" id="nextBtn" type="button">Next →</button>
+    </div>
+  </aside>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
