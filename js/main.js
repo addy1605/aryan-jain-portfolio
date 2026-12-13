@@ -1,5 +1,5 @@
 import { PERSON, CONTACT } from './config.js';
-import { PROJECTS, PRINCIPLES, SKILLS, TAG_LABELS, EXPERIENCE, CERTS } from './data.js';
+import { PROJECTS, PRINCIPLES, SKILLS, EXPERIENCE, CERTS } from './data.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -31,8 +31,6 @@ const shotVec = (name) => {
 };
 
 /* ---------- Content ---------- */
-const tagHTML = (t) => `<span class="tag tag-${t}">${TAG_LABELS[t]}</span>`;
-const statHTML = (m) => `<li><span class="stat-value">${esc(m.value)}</span><span class="stat-label">${esc(m.label)}</span>${tagHTML(m.tag)}</li>`;
 const listHTML = (items) => `<ol class="calls">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
 
 function render() {
@@ -49,7 +47,6 @@ function render() {
   // Each project: one stop in the brain (thinking), one at the hands (building).
   $('#work').innerHTML = PROJECTS.map((p, i) => {
     const n = pad(i + 1);
-    const stats = p.build.metrics.length ? `<h4>Numbers</h4><ul class="stats">${p.build.metrics.map(statHTML).join('')}</ul>` : '';
     return `
     <article class="step project" id="p-${p.id}" data-shot="brain" data-i="${i}">
       <div class="card">
@@ -67,7 +64,6 @@ function render() {
         ${p.shot ? `<img class="shot" src="${esc(p.shot)}" alt="Screen from ${esc(p.title)}" loading="lazy" />` : ''}
         ${listHTML(p.build.items)}
         <h4>Tools</h4><ul class="chips">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-        ${stats}
         <h4>Where it landed</h4><p>${esc(p.build.outcome)}</p>
       </div>
     </article>`;
@@ -75,7 +71,7 @@ function render() {
 
   $('#ring').innerHTML = PROJECTS.map((p, i) => `
     <button class="orb" type="button" data-go="${i}" aria-label="Go to project ${i + 1}: ${esc(p.title)}">
-      <img class="orb-ball" src="img/ball.webp" alt="" />
+      <span class="orb-shadow"></span><img class="orb-ball" src="img/ball.webp" alt="" />
       <span class="orb-label"><b>${pad(i + 1)}</b> ${esc(p.short)}</span>
     </button>`).join('');
 
@@ -89,7 +85,7 @@ function render() {
 }
 
 /* ---------- Laptop screen ---------- */
-let screenFor = null;
+let screenFor; // undefined until first draw, so the idle screen is drawn on load
 function setScreen(i) {
   if (screenFor === i) return;
   screenFor = i;
@@ -116,6 +112,7 @@ function setScreen(i) {
 const world = $('#world');
 const cam = { cur: shotVec('full'), tgt: shotVec('full') };
 let steps = [], centers = [], active = null;
+const clockEl = $('#clock');
 
 function measure() {
   steps = $$('.story .step');
@@ -137,7 +134,8 @@ function onScroll() {
   const near = t < 0.5 ? steps[i] : steps[i + 1] || steps[i];
   if (near !== active) activate(near);
   const max = document.documentElement.scrollHeight - innerHeight;
-  $('#clock').textContent = `${Math.round((max > 0 ? scrollY / max : 0) * 90)}'`;
+  const clock = `${Math.round((max > 0 ? scrollY / max : 0) * 90)}'`;
+  if (clockEl.textContent !== clock) clockEl.textContent = clock;
 }
 
 function activate(step) {
@@ -157,13 +155,12 @@ function activate(step) {
 
 /* ---------- Ring of projects above the head ---------- */
 const ring = { angle: 0, target: null };
-let orbs = [], sizes = [];
+let orbs = [], balls = [], sizes = [], panelLeft = 0;
 
 function placeRing(s, tx, ty, small = false) {
   const vw = innerWidth;
   const hx = tx + HEAD_TOP[0] * s, hy = ty + HEAD_TOP[1] * s;
   const cardH = sizes[0]?.[1] || 50;
-  const panelLeft = $('#story').getBoundingClientRect().left;
   let rx = phone() ? Math.min(vw * 0.36, 170) : clamp(Math.min(hx - 110, panelLeft - hx - 120), 140, 400);
   let ry = phone() ? 46 : Math.min(rx * 0.2, 80);
   if (small) { rx = phone() ? Math.min(vw * 0.32, 130) : Math.min(rx, 230); ry = phone() ? 30 : 46; }
@@ -178,45 +175,94 @@ function placeRing(s, tx, ty, small = false) {
     orbs[i].style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0) scale(${((0.6 + 0.4 * d) * k).toFixed(3)})`;
     orbs[i].style.opacity = (phone() ? Math.max(0, (d - 0.3) / 0.7) : 0.15 + 0.85 * d * d).toFixed(3);
     orbs[i].style.zIndex = Math.round(d * 10);
-    orbs[i].firstElementChild.style.transform = `rotate(${((-th * 180) / Math.PI * 1.6).toFixed(1)}deg)`;
+    // a ball rolling round the orbit turns by distance travelled / its radius
+    balls[i].style.transform = `rotate(${((-ring.angle * rx) / 29 * 57.3).toFixed(1)}deg)`;
   }
 }
 
 let last = performance.now();
+let lastT = '', lastGx = '';
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  const k = reduce ? 1 : 1 - Math.exp(-dt * 7);
+  const k = reduce ? 1 : 1 - Math.exp(-dt * 8);
   cam.cur = cam.cur.map((v, i) => v + (cam.tgt[i] - v) * k);
   const [fx, fy, z, ax, ay] = cam.cur;
   const s = (z * innerHeight) / 1536;
   const tx = ax * innerWidth - fx * s, ty = ay * innerHeight - fy * s;
-  world.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
-  document.documentElement.style.setProperty('--gx', `${(ax * 100).toFixed(1)}%`);
+  const t = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+  if (t !== lastT) { world.style.transform = t; lastT = t; }
+  const gx = `${Math.round(ax * 100)}%`;
+  if (gx !== lastGx) { document.documentElement.style.setProperty('--gx', gx); lastGx = gx; }
 
-  if (ring.target != null) {
-    const d = ((ring.target - ring.angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-    ring.angle += d * Math.min(1, dt * 5);
-    if (Math.abs(d) < 0.002) ring.target = null;
-  } else if (!reduce && !ring.hover) ring.angle -= dt * 0.15;
   const v = document.body.dataset.view;
-  if (v === 'brain' || v === 'full') placeRing(s, tx, ty, v === 'full');
+  const ringOn = v === 'brain' || v === 'full';
+  if (ringOn) {
+    if (ring.target != null) {
+      const d = ((ring.target - ring.angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+      ring.angle += d * Math.min(1, dt * 4);
+      if (Math.abs(d) < 0.002) ring.target = null;
+    } else if (!reduce && !ring.hover) ring.angle -= dt * 0.12;
+    placeRing(s, tx, ty, v === 'full');
+  }
   requestAnimationFrame(frame);
+}
+
+/* ---------- Instant jumps (menu, project list, footballs) ----------
+   A broadcast-style cut: the picture dips for a moment, the page jumps, the camera is already there. */
+function jumpTo(el, block = 'start') {
+  if (!el) return;
+  const go = () => {
+    el.scrollIntoView({ behavior: 'auto', block });
+    onScroll();
+    cam.cur = [...cam.tgt];
+    if (ring.target != null) { ring.angle = ring.target; ring.target = null; } // the orbit is already in place after the cut
+    document.body.classList.remove('cut');
+  };
+  if (reduce) return go();
+  document.body.classList.add('cut');
+  setTimeout(go, 140);
 }
 
 /* ---------- Kick ---------- */
 let kicking = false;
 function kick() {
   if (kicking) return;
+  kicking = true;
   const pitch = $('#pitch');
+  const img = $('#ball img');
   const go = () => {
-    kicking = true;
     $('#ball').classList.add('kicked');
-    setTimeout(() => $('#goal').classList.add('show'), 600);
-    setTimeout(() => { const c = $('#contact'); c.classList.add('scored'); c.focus({ preventScroll: true }); }, 900);
-    setTimeout(() => { $('#ball').classList.remove('kicked'); $('#goal').classList.remove('show'); kicking = false; }, 2600);
+    if (reduce) {
+      $('#goal').classList.add('show');
+      setTimeout(() => { $('#goal').classList.remove('show'); $('#ball').classList.remove('kicked'); kicking = false; }, 1200);
+      return scored();
+    }
+    // a lofted shot away from the camera, drawn to stay on screen at the feet close-up:
+    // it rises, peaks, drops toward the far side and gets smaller with distance; spin slows as it travels
+    const shot = img.animate([
+      { transform: 'translate(0,0) rotate(0) scale(1)', offset: 0 },
+      { transform: 'translate(-45px,-190px) rotate(-200deg) scale(0.8)', offset: 0.2 },
+      { transform: 'translate(-95px,-310px) rotate(-360deg) scale(0.62)', offset: 0.42 },
+      { transform: 'translate(-145px,-350px) rotate(-470deg) scale(0.48)', offset: 0.62 },
+      { transform: 'translate(-190px,-325px) rotate(-540deg) scale(0.37)', offset: 0.82, opacity: 1 },
+      { transform: 'translate(-220px,-290px) rotate(-575deg) scale(0.3)', offset: 1, opacity: 0 },
+], { duration: 1300, easing: 'cubic-bezier(.2,.55,.4,1)', fill: 'forwards' });
+    setTimeout(() => $('#goal').classList.add('show'), 1050);
+    setTimeout(scored, 1250);
+    shot.finished.then(() => new Promise((r) => setTimeout(r, 900))).then(() => {
+      $('#goal').classList.remove('show');
+      shot.cancel();
+      // the ball rolls back to his feet from the left: one turn per circumference travelled
+      return img.animate([
+        { transform: 'translate(-520px,0) rotate(-372deg)', opacity: 0 },
+        { transform: 'translate(-420px,0) rotate(-300deg)', opacity: 1, offset: 0.12 },
+        { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+      ], { duration: 1100, easing: 'cubic-bezier(.2,.7,.25,1)' }).finished;
+    }).then(() => { $('#ball').classList.remove('kicked'); kicking = false; });
   };
-  if (active !== pitch) { pitch.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); setTimeout(go, 800); }
+  const scored = () => { const c = $('#contact'); c.classList.add('scored'); c.focus({ preventScroll: true }); };
+  if (active !== pitch) { jumpTo(pitch, 'center'); setTimeout(go, reduce ? 50 : 320); }
   else go();
 }
 
@@ -224,7 +270,12 @@ function kick() {
 render();
 setScreen(null);
 orbs = $$('.orb');
-const remeasure = () => { sizes = orbs.map((o) => [o.offsetWidth, o.offsetHeight]); measure(); onScroll(); };
+balls = orbs.map((o) => o.querySelector('.orb-ball'));
+const remeasure = () => {
+  sizes = orbs.map((o) => [o.offsetWidth, o.offsetHeight]);
+  panelLeft = $('#story').getBoundingClientRect().left;
+  measure(); onScroll();
+};
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', remeasure);
 addEventListener('load', remeasure);
@@ -238,6 +289,16 @@ $('#ring').addEventListener('pointerover', () => (ring.hover = true));
 $('#ring').addEventListener('pointerout', () => (ring.hover = false));
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]');
-  if (g) document.getElementById(`p-${PROJECTS[Number(g.dataset.go)].id}`).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-  if (e.target.closest('#ball, #kickBtn')) kick();
+  if (g) { e.preventDefault(); jumpTo(document.getElementById(`p-${PROJECTS[Number(g.dataset.go)].id}`), 'center'); return; }
+  if (e.target.closest('#ball, #kickBtn')) { kick(); return; }
+  const a = e.target.closest('a[href^="#"]');
+  if (a && a.getAttribute('href').length > 1) {
+    const el = document.querySelector(a.getAttribute('href'));
+    if (!el || a.classList.contains('skip')) return;
+    e.preventDefault();
+    // a project link lands on that project's card; a section link on the section's first card
+    const target = el.classList.contains('step') ? el : el.querySelector('.step') || el;
+    jumpTo(target, 'center');
+    history.replaceState(null, '', a.getAttribute('href'));
+  }
 });

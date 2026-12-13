@@ -1,10 +1,10 @@
 # Aryan Jain — portfolio
 
-A one-figure portfolio. Scroll and the camera moves over an illustrated Aryan:
+A one-photo portfolio. Aryan stands on the centre circle of a floodlit stadium; scroll and the camera moves over him:
 
-1. **Brain** — each project is a thought bubble. Open one to see the thinking (problem, insight, decisions).
-2. **Hands** — the same project, zoomed to the hands: what was built, tools, numbers.
-3. **Feet** — the football. Kick it to reveal contact links.
+1. **Brain** — projects orbit his head as footballs. Each project first shows the thinking (problem, insight, decisions).
+2. **Hands** — the laptop shows what was built; the Hands section lists his skills.
+3. **Feet** — the ball. Kick it to reveal contact links, experience and certifications.
 
 Plain HTML, CSS and ES modules. No build step.
 
@@ -13,11 +13,11 @@ Plain HTML, CSS and ES modules. No build step.
 | What | File |
 |---|---|
 | Name, role, contact links, client-name toggle | `js/config.js` |
-| Projects, principles, skills, headline numbers | `js/data.js` |
-| Scene photo, ball sprite, floor patch | `img/` |
+| Projects, principles, skills, experience, certifications | `js/data.js` |
+| Scene photo, ball sprite, floor patch | `img/` (rebuilt with `tools/stadium.py`) |
 
 - `SHOW_CLIENT_NAMES` is `false` until client names are cleared for public use.
-- Every number carries a tag: `actual`, `projection`, `target` or `scope`. Never mark a projection as actual.
+- Project screenshots go in `img/projects/<id>.webp` and are switched on with `shot:` in `js/data.js`.
 
 ## Run locally
 

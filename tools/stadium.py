@@ -128,7 +128,7 @@ bg = np.clip(img, 0, 255).astype(np.uint8)
 cv2.imwrite('bg.png', bg)
 
 # ---------- composite Aryan with contact shadows ----------
-cut = np.array(Image.open('cut_isnet.png').convert('RGBA')).astype(np.float32)
+cut = np.array(Image.open('cut_boots.png').convert('RGBA')).astype(np.float32)
 shadow = np.zeros((H, W), np.float32)
 for (x, y, rx, ry, a) in [(OX + 395, 1442, 70, 16, 0.85), (OX + 612, 1418, 80, 16, 0.85),
                           (OX + 262, 1430, 78, 14, 0.8), (OX + 505, 1440, 260, 40, 0.45)]:
@@ -149,3 +149,13 @@ rgb = rgb * (1 - 0.18 * rim) + np.array([235, 215, 200], np.float32) * 0.18 * ri
 comp[:1536, OX:OX + 1024] = region * (1 - a) + rgb * a
 cv2.imwrite('scene_full.png', np.clip(comp, 0, 255).astype(np.uint8))
 print('done')
+
+# ---------- bake the edge fade into the image (cheaper than a CSS mask on a moving 3840px layer) ----------
+BG = np.array([0x13, 0x0e, 0x0b], np.float32)  # #0b0e13 in BGR, same as --bg
+def ramp(t, a, b): return np.clip((t - a) / (b - a), 0, 1)
+x = np.linspace(0, 1, W); y = np.linspace(0, 1, H)
+f = (np.minimum(ramp(y, 0, 0.09), ramp(1 - y, 0, 0.10))[:, None] * np.minimum(ramp(x, 0, 0.06), ramp(1 - x, 0, 0.06))[None, :]).astype(np.float32)
+f = f * f * (3 - 2 * f)
+baked = np.clip(comp, 0, 255) * f[..., None] + BG * (1 - f[..., None])
+Image.fromarray(cv2.cvtColor(baked.astype(np.uint8), cv2.COLOR_BGR2RGB)).save('scene.webp', quality=80, method=6)
+print('scene.webp written')

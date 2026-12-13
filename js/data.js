@@ -4,21 +4,6 @@ import { SHOW_CLIENT_NAMES } from './config.js';
 // Names already public on Aryan's resume (Card24.ai, Kanyini, OttoEvents) are written directly.
 const C = (real, anon) => (SHOW_CLIENT_NAMES ? real : anon);
 
-// Metric tags: 'actual' | 'projection' | 'target' | 'scope'
-// Never show a projection or target as an achieved result.
-export const TAG_LABELS = {
-  actual: 'Actual',
-  projection: 'Projection',
-  target: 'Target',
-  scope: 'Scope',
-};
-
-export const HEADLINE_METRICS = [
-  { value: '10+', label: 'banks structured into Card24.ai with Category, Review and Bank pages', tag: 'scope' },
-  { value: '63 → 539', label: 'monthly blog clicks on Card24.ai, first month to Aug 2026', tag: 'actual' },
-  { value: '30%', label: 'faster load time after moving an LMS frontend to Angular 17 at TCS', tag: 'actual' },
-];
-
 export const PROJECTS = [
   {
     id: 'command-center',
@@ -49,11 +34,6 @@ export const PROJECTS = [
         'Started in Apps Script, ported to Node.js + MongoDB on Vercel, now rebuilding on Next.js + Supabase.',
       ],
       stack: ['Next.js', 'Supabase', 'Node.js', 'MongoDB Atlas', 'Apps Script', 'Vercel', 'Search Console API', 'GA4 API'],
-      metrics: [
-        { value: '50,000', label: 'URL cap per audit', tag: 'scope' },
-        { value: '50', label: 'checks rolled into one health score', tag: 'scope' },
-        { value: '21', label: 'bugs found in my own code audit (5 high)', tag: 'actual' },
-      ],
       outcome: `Piloted on ${C('tuffex.store', 'a live B2B store')} first, then rolled out to more client projects. Next: an invite-only beta for agencies and in-house teams (target).`,
     },
   },
@@ -83,11 +63,6 @@ export const PROJECTS = [
         'Audit corrections: health score 75.3% across 332 pages, 15 agreed issues; sitemap clean-up.',
       ],
       stack: ['Information architecture', 'Python', 'Search Console API', 'GA4', 'Google Sheets'],
-      metrics: [
-        { value: '10+', label: 'banks covered by the new page types', tag: 'scope' },
-        { value: '63 → 539', label: 'monthly blog clicks, first month → Aug 2026', tag: 'actual' },
-        { value: '8,374 → 87,857', label: 'monthly blog impressions, same windows', tag: 'actual' },
-      ],
       outcome: 'Card24.ai moved from a single-card focus toward a multi-bank comparison platform.',
     },
   },
@@ -117,7 +92,6 @@ export const PROJECTS = [
         'Moved the database to Supabase in Dec 2026.',
       ],
       stack: ['Next.js', 'Supabase', 'MongoDB', 'Apps Script', 'Git'],
-      metrics: [{ value: '3', label: 'versions: Apps Script → Next.js + Mongo → Supabase', tag: 'actual' }],
       outcome: 'Running on real GBP data across client accounts.',
     },
   },
@@ -146,7 +120,6 @@ export const PROJECTS = [
         'A site-wide audit with owner and status for every issue.',
       ],
       stack: ['CMS', 'Authentication', 'Dashboard', 'AI-assisted development'],
-      metrics: [{ value: '159 → 0', label: 'site errors to clear, aiming for health 85+', tag: 'target' }],
       outcome: 'Kanyini OS powers content operations for KanyiniEarth.com.',
     },
   },
@@ -172,7 +145,6 @@ export const PROJECTS = [
         'UI design and end-to-end implementation.',
       ],
       stack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Framer Motion'],
-      metrics: [],
       outcome: 'Marketing and lead-generation website for the OttoEvents platform.',
     },
   },
