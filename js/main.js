@@ -1,5 +1,5 @@
 import { PERSON, CONTACT } from './config.js';
-import { PROJECTS, PRINCIPLES, SKILLS, HEADLINE_METRICS, TAG_LABELS, EXPERIENCE, CERTS } from './data.js';
+import { PROJECTS, PRINCIPLES, SKILLS, TAG_LABELS, EXPERIENCE, CERTS } from './data.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -42,7 +42,6 @@ function render() {
 
   $('#jumpList').innerHTML = PROJECTS.map((p, i) => `<li><a href="#p-${p.id}"><span>${pad(i + 1)}</span>${esc(p.short)}</a></li>`).join('');
   $('#principles').innerHTML = PRINCIPLES.map((p) => `<li><strong>${esc(p.title)}.</strong> ${esc(p.text)}</li>`).join('');
-  $('#headlineMetrics').innerHTML = HEADLINE_METRICS.map(statHTML).join('');
   $('#experience').innerHTML = EXPERIENCE.map((e) => `<li><strong>${esc(e.role)}</strong><span>${esc(e.when)}</span><em>${esc(e.org)}</em></li>`).join('');
   $('#certs').textContent = `Certifications: ${CERTS.join(', ')}`;
   $('#skills').innerHTML = SKILLS.map((g) => `<div class="skill-group"><h4>${esc(g.group)}</h4><p>${g.items.map(esc).join(', ')}</p></div>`).join('');
