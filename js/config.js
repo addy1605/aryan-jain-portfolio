@@ -7,7 +7,7 @@ export const SHOW_CLIENT_NAMES = false;
 export const PERSON = {
   name: 'Aryan Jain',
   firstName: 'Aryan',
-  jersey: { name: 'JAIN', number: '7' },
+  jersey: { name: 'ARYAN', number: '7' },
   role: 'SEO strategist & builder',
   company: 'GrowthJockey · Intellsys',
   base: 'India (IST)',
