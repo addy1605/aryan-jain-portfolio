@@ -12,7 +12,7 @@
   --projection: #f2b41b;
   --target: #82b8ff;
   --scope: #a39889;
-  --font: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif;
   --pad: clamp(20px, 5vw, 72px);
 }
 
