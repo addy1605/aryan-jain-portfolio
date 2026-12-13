@@ -1,5 +1,5 @@
 import { PERSON, CONTACT } from './config.js';
-import { PROJECTS, PRINCIPLES, SKILLS, HEADLINE_METRICS, TAG_LABELS } from './data.js';
+import { PROJECTS, PRINCIPLES, SKILLS, HEADLINE_METRICS, TAG_LABELS, EXPERIENCE, CERTS } from './data.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -14,7 +14,7 @@ const phone = () => window.innerWidth <= 860;
    f: point in the photo to frame, z: photo height as a multiple of the viewport height,
    a: where that point sits on screen (fractions of width / height). */
 const SHOTS = {
-  full: { f: [512, 790], z: [0.96, 0.56], a: [[0.33, 0.5], [0.5, 0.29]] },
+  full: { f: [512, 790], z: [0.8, 0.46], a: [[0.33, 0.6], [0.5, 0.41]] },
   brain: { f: [500, 175], z: [2.2, 1.55], a: [[0.33, 0.62], [0.5, 0.36]] },
   hands: { f: [510, 640], z: [2.3, 1.3], a: [[0.33, 0.5], [0.5, 0.21]] },
   feet: { f: [400, 1340], z: [2.0, 1.45], a: [[0.33, 0.56], [0.5, 0.3]] },
@@ -41,6 +41,8 @@ function render() {
   $('#jumpList').innerHTML = PROJECTS.map((p, i) => `<li><a href="#p-${p.id}"><span>${pad(i + 1)}</span>${esc(p.short)}</a></li>`).join('');
   $('#principles').innerHTML = PRINCIPLES.map((p) => `<li><strong>${esc(p.title)}.</strong> ${esc(p.text)}</li>`).join('');
   $('#headlineMetrics').innerHTML = HEADLINE_METRICS.map(statHTML).join('');
+  $('#experience').innerHTML = EXPERIENCE.map((e) => `<li><strong>${esc(e.role)}</strong><span>${esc(e.when)}</span><em>${esc(e.org)}</em></li>`).join('');
+  $('#certs').textContent = `Certifications: ${CERTS.join(', ')}`;
   $('#skills').innerHTML = SKILLS.map((g) => `<div class="skill-group"><h4>${esc(g.group)}</h4><p>${g.items.map(esc).join(', ')}</p></div>`).join('');
 
   // Each project: one stop in the brain (thinking), one at the hands (building).
@@ -152,21 +154,23 @@ function activate(step) {
 const ring = { angle: 0, target: null };
 let orbs = [], sizes = [];
 
-function placeRing(s, tx, ty) {
+function placeRing(s, tx, ty, small = false) {
   const vw = innerWidth;
   const hx = tx + HEAD_TOP[0] * s, hy = ty + HEAD_TOP[1] * s;
   const cardH = sizes[0]?.[1] || 50;
   const panelLeft = $('#story').getBoundingClientRect().left;
-  const rx = phone() ? Math.min(vw * 0.36, 170) : clamp(Math.min(hx - 110, panelLeft - hx - 120), 140, 400);
-  const ry = phone() ? 46 : Math.min(rx * 0.2, 80);
-  const cy = hy - ry - cardH * 0.6;
+  let rx = phone() ? Math.min(vw * 0.36, 170) : clamp(Math.min(hx - 110, panelLeft - hx - 120), 140, 400);
+  let ry = phone() ? 46 : Math.min(rx * 0.2, 80);
+  if (small) { rx = phone() ? Math.min(vw * 0.32, 130) : Math.min(rx, 230); ry = phone() ? 30 : 46; }
+  const k = small ? 0.78 : 1;
+  const cy = hy - ry - cardH * 0.6 * k;
   const n = orbs.length;
   for (let i = 0; i < n; i++) {
     const th = ring.angle + (i / n) * Math.PI * 2;
     const d = (Math.cos(th) + 1) / 2;
     const [w, h] = sizes[i];
     const x = hx + rx * Math.sin(th), y = cy + ry * Math.cos(th);
-    orbs[i].style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0) scale(${(0.6 + 0.4 * d).toFixed(3)})`;
+    orbs[i].style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0) scale(${((0.6 + 0.4 * d) * k).toFixed(3)})`;
     orbs[i].style.opacity = (phone() ? Math.max(0, (d - 0.3) / 0.7) : 0.15 + 0.85 * d * d).toFixed(3);
     orbs[i].style.zIndex = Math.round(d * 10);
   }
@@ -189,7 +193,8 @@ function frame(now) {
     ring.angle += d * Math.min(1, dt * 5);
     if (Math.abs(d) < 0.002) ring.target = null;
   } else if (!reduce && !ring.hover) ring.angle -= dt * 0.15;
-  if (document.body.dataset.view === 'brain') placeRing(s, tx, ty);
+  const v = document.body.dataset.view;
+  if (v === 'brain' || v === 'full') placeRing(s, tx, ty, v === 'full');
   requestAnimationFrame(frame);
 }
 

@@ -8,11 +8,11 @@ export const PERSON = {
   name: 'Aryan Jain',
   firstName: 'Aryan',
   jersey: { name: 'ARYAN', number: '7' },
-  role: 'SEO strategist & builder',
-  company: 'GrowthJockey · Intellsys',
+  role: 'Associate Product Manager – Digital',
+  company: 'GrowthJockey',
   base: 'India (IST)',
   positioning:
-    'I run technical, content, local and off-page SEO for multi-brand portfolios — and build the tools that power that work.',
+    'I scope, design and build digital products — from a multi-project operations Command Center to multi-bank comparison pages, custom CMS dashboards and marketing sites.',
 };
 
 // Leave a value empty ('') to hide that link.
