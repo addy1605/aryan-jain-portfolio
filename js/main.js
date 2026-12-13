@@ -65,6 +65,7 @@ function render() {
     <article class="step project" data-shot="hands" data-i="${i}" aria-label="${esc(p.title)}: what I built">
       <div class="card">
         <p class="kicker"><span class="pill pill-hands">What I built</span>${n} ${esc(p.short)}</p>
+        ${p.shot ? `<img class="shot" src="${esc(p.shot)}" alt="Screen from ${esc(p.title)}" loading="lazy" />` : ''}
         ${listHTML(p.build.items)}
         <h4>Tools</h4><ul class="chips">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
         ${stats}
@@ -75,7 +76,8 @@ function render() {
 
   $('#ring').innerHTML = PROJECTS.map((p, i) => `
     <button class="orb" type="button" data-go="${i}" aria-label="Go to project ${i + 1}: ${esc(p.title)}">
-      <span class="orb-num">${pad(i + 1)}</span><span class="orb-title">${esc(p.short)}</span>
+      <img class="orb-ball" src="img/ball.webp" alt="" />
+      <span class="orb-label"><b>${pad(i + 1)}</b> ${esc(p.short)}</span>
     </button>`).join('');
 
   const links = [
@@ -99,7 +101,9 @@ function setScreen(i) {
       box.innerHTML = `<div class="sc-boot"><span>${esc(PERSON.firstName)}'s workbench</span><b>ready</b></div>`;
     } else {
       const p = PROJECTS[i];
-      box.innerHTML = `
+      box.innerHTML = p.shot
+        ? `<div class="sc-shot" style="background-image:url('${esc(p.shot)}')"></div>`
+        : `
         <div class="sc-bar"><i></i><i></i><i></i>build log</div>
         <p class="sc-title"><span class="sc-num">${pad(i + 1)}</span> ${esc(p.title)}</p>
         <ul class="sc-list">${p.build.items.slice(0, 3).map((t) => `<li>${esc(t.length > 92 ? t.slice(0, 90) + '…' : t)}</li>`).join('')}</ul>
@@ -175,6 +179,7 @@ function placeRing(s, tx, ty, small = false) {
     orbs[i].style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0) scale(${((0.6 + 0.4 * d) * k).toFixed(3)})`;
     orbs[i].style.opacity = (phone() ? Math.max(0, (d - 0.3) / 0.7) : 0.15 + 0.85 * d * d).toFixed(3);
     orbs[i].style.zIndex = Math.round(d * 10);
+    orbs[i].firstElementChild.style.transform = `rotate(${((-th * 180) / Math.PI * 1.6).toFixed(1)}deg)`;
   }
 }
 
