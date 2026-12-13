@@ -5,35 +5,74 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = (t) => t * t * (3 - 2 * t);
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phone = () => window.innerWidth <= 860;
 
-/* ---------------- Content ---------------- */
+/* ---------- Camera framings over the photo (1024 x 1536 px) ----------
+   f: point in the photo to frame, z: photo height as a multiple of the viewport height,
+   a: where that point sits on screen (fractions of width / height). */
+const SHOTS = {
+  full: { f: [512, 790], z: [0.96, 0.56], a: [[0.33, 0.5], [0.5, 0.29]] },
+  brain: { f: [500, 175], z: [2.2, 1.55], a: [[0.33, 0.62], [0.5, 0.36]] },
+  hands: { f: [510, 640], z: [2.3, 1.3], a: [[0.33, 0.5], [0.5, 0.21]] },
+  feet: { f: [400, 1340], z: [2.0, 1.45], a: [[0.33, 0.56], [0.5, 0.3]] },
+};
+const HEAD_TOP = [500, 72]; // top of his hair, in photo pixels
+const LABELS = { full: 'Kick-off', brain: 'In the brain', hands: 'In the hands', feet: 'At the feet' };
 
+const shotVec = (name) => {
+  const s = SHOTS[name];
+  const m = phone() ? 1 : 0;
+  return [s.f[0], s.f[1], s.z[m], s.a[m][0], s.a[m][1]];
+};
+
+/* ---------- Content ---------- */
 const tagHTML = (t) => `<span class="tag tag-${t}">${TAG_LABELS[t]}</span>`;
 const statHTML = (m) => `<li><span class="stat-value">${esc(m.value)}</span><span class="stat-label">${esc(m.label)}</span>${tagHTML(m.tag)}</li>`;
+const listHTML = (items) => `<ol class="calls">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
 
-function renderContent() {
+function render() {
   const [first, ...rest] = PERSON.name.split(' ');
-  const map = { name: PERSON.name, first, last: rest.join(' '), role: PERSON.role, positioning: PERSON.positioning };
+  const map = { name: PERSON.name, first, last: rest.join(' '), company: PERSON.company, role: PERSON.role, positioning: PERSON.positioning };
   $$('[data-bind]').forEach((el) => (el.textContent = map[el.dataset.bind] ?? ''));
 
-  $('#ring').innerHTML = PROJECTS.map((p, i) => `
-    <button class="orb" type="button" role="listitem" data-open="${i}" aria-label="Project ${i + 1}: ${esc(p.title)}">
-      <span class="orb-num">${pad(i + 1)}</span>
-      <span class="orb-title">${esc(p.short)}</span>
-      <span class="orb-cat">${esc(p.category)}</span>
-    </button>`).join('');
-
-  $('#projectIndex').innerHTML = PROJECTS.map((p, i) => `
-    <li><button class="row" type="button" data-open="${i}">
-      <span class="row-num">${pad(i + 1)}</span>
-      <span class="row-title">${esc(p.title)}<span class="row-sub">${esc(p.subtitle)}</span></span>
-      <span class="row-cat">${esc(p.category)}</span>
-    </button></li>`).join('');
-
+  $('#jumpList').innerHTML = PROJECTS.map((p, i) => `<li><a href="#p-${p.id}"><span>${pad(i + 1)}</span>${esc(p.short)}</a></li>`).join('');
+  $('#principles').innerHTML = PRINCIPLES.map((p) => `<li><strong>${esc(p.title)}.</strong> ${esc(p.text)}</li>`).join('');
   $('#headlineMetrics').innerHTML = HEADLINE_METRICS.map(statHTML).join('');
-  $('#principles').innerHTML = PRINCIPLES.map((p) => `<li><strong>${esc(p.title)}</strong>${esc(p.text)}</li>`).join('');
   $('#skills').innerHTML = SKILLS.map((g) => `<div class="skill-group"><h4>${esc(g.group)}</h4><p>${g.items.map(esc).join(', ')}</p></div>`).join('');
+
+  // Each project: one stop in the brain (thinking), one at the hands (building).
+  $('#work').innerHTML = PROJECTS.map((p, i) => {
+    const n = pad(i + 1);
+    const stats = p.build.metrics.length ? `<h4>Numbers</h4><ul class="stats">${p.build.metrics.map(statHTML).join('')}</ul>` : '';
+    return `
+    <article class="step project" id="p-${p.id}" data-shot="brain" data-i="${i}">
+      <div class="card">
+        <div class="p-head"><span class="p-num" aria-hidden="true">${n}</span>
+          <div><p class="kicker"><span class="pill pill-brain">How I thought</span>${esc(p.category)}</p>
+          <h3 class="p-title">${esc(p.title)}</h3><p class="p-client">${esc(p.client)}</p></div></div>
+        <h4>The problem</h4><p>${esc(p.think.problem)}</p>
+        <h4>What I noticed</h4><p class="insight">${esc(p.think.insight)}</p>
+        <h4>The calls I made</h4>${listHTML(p.think.decisions)}
+      </div>
+    </article>
+    <article class="step project" data-shot="hands" data-i="${i}" aria-label="${esc(p.title)}: what I built">
+      <div class="card">
+        <p class="kicker"><span class="pill pill-hands">What I built</span>${n} ${esc(p.short)}</p>
+        ${listHTML(p.build.items)}
+        <h4>Tools</h4><ul class="chips">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+        ${stats}
+        <h4>Where it landed</h4><p>${esc(p.build.outcome)}</p>
+      </div>
+    </article>`;
+  }).join('');
+
+  $('#ring').innerHTML = PROJECTS.map((p, i) => `
+    <button class="orb" type="button" data-go="${i}" aria-label="Go to project ${i + 1}: ${esc(p.title)}">
+      <span class="orb-num">${pad(i + 1)}</span><span class="orb-title">${esc(p.short)}</span>
+    </button>`).join('');
 
   const links = [
     CONTACT.email && `<a href="mailto:${esc(CONTACT.email)}">Email me</a>`,
@@ -44,173 +83,150 @@ function renderContent() {
   $('#contactLinks').innerHTML = links.length ? links.join('') : '<p>Contact links are on their way.</p>';
 }
 
-/* ---------------- Ring of projects above the head ---------------- */
-
-const ring = { angle: 0, target: null, paused: false, cx: 0, cy: 0, rx: 0, ry: 0 };
-let orbs = [];
-
-function layoutRing() {
-  const hero = $('.hero');
-  const img = $('#aryan');
-  const H = hero.clientHeight, W = hero.clientWidth;
-  const mobile = W <= 860;
-  const ih = img.getBoundingClientRect().height || H * 0.58;
-  // The photo is anchored so his head (41% across the image) sits at headX.
-  const headX = W * (mobile ? 0.52 : 0.5);
-  const headTop = H - ih + ih * 0.016;
-  hero.style.setProperty('--photo-left', `${headX}px`);
-  hero.style.setProperty('--head-x', `${headX}px`);
-
-  orbs = $$('.orb');
-  sizes = orbs.map((el) => [el.offsetWidth, el.offsetHeight]);
-  const cardH = Math.max(...sizes.map((s) => s[1]));
-  const topLimit = mobile ? 70 : 96; // keep clear of the nav (and hero copy on phones)
-  ring.rx = Math.min(W * (mobile ? 0.34 : 0.4), 600);
-  ring.ry = Math.min(ring.rx * (mobile ? 0.78 : 0.2), 120);
-  ring.cy = headTop - ring.ry - cardH * 0.5 - (mobile ? 10 : 18);
-  const backTop = ring.cy - ring.ry - cardH * 0.3;
-  if (backTop < topLimit) {
-    const lack = topLimit - backTop;
-    ring.ry = Math.max(30, ring.ry - lack / 2);
-    ring.cy = headTop - ring.ry - cardH * 0.5 - (mobile ? 10 : 18);
-  }
-  ring.cx = headX;
-  ring.mobile = mobile;
-  const line = $('#orbitLine');
-  line.setAttribute('cx', ring.cx);
-  line.setAttribute('cy', ring.cy);
-  line.setAttribute('rx', ring.rx);
-  line.setAttribute('ry', ring.ry);
-  placeOrbs();
+/* ---------- Laptop screen ---------- */
+let screenFor = null;
+function setScreen(i) {
+  if (screenFor === i) return;
+  screenFor = i;
+  const box = $('#screenInner');
+  box.classList.add('fade');
+  setTimeout(() => {
+    if (i == null) {
+      box.innerHTML = `<div class="sc-boot"><span>${esc(PERSON.firstName)}'s workbench</span><b>ready</b></div>`;
+    } else {
+      const p = PROJECTS[i];
+      box.innerHTML = `
+        <div class="sc-bar"><i></i><i></i><i></i>build log</div>
+        <p class="sc-title"><span class="sc-num">${pad(i + 1)}</span> ${esc(p.title)}</p>
+        <ul class="sc-list">${p.build.items.slice(0, 3).map((t) => `<li>${esc(t.length > 92 ? t.slice(0, 90) + '…' : t)}</li>`).join('')}</ul>
+        <div class="sc-chips">${p.build.stack.slice(0, 6).map((s) => `<span>${esc(s)}</span>`).join('')}</div>`;
+    }
+    box.classList.remove('fade');
+  }, reduce ? 0 : 200);
 }
 
-let sizes = [];
-function placeOrbs() {
+/* ---------- Camera ---------- */
+const world = $('#world');
+const cam = { cur: shotVec('full'), tgt: shotVec('full') };
+let steps = [], centers = [], active = null;
+
+function measure() {
+  steps = $$('.story .step');
+  centers = steps.map((el) => { const r = el.getBoundingClientRect(); return r.top + scrollY + r.height / 2; });
+}
+
+function onScroll() {
+  if (!steps.length) return;
+  const y = scrollY + innerHeight * (phone() ? 0.7 : 0.5);
+  let i = 0;
+  while (i < centers.length - 1 && centers[i + 1] <= y) i++;
+  let t = 0;
+  if (y > centers[0] && i < centers.length - 1) t = clamp((y - centers[i]) / (centers[i + 1] - centers[i]), 0, 1);
+  const a = shotVec(steps[i].dataset.shot);
+  const b = i < steps.length - 1 ? shotVec(steps[i + 1].dataset.shot) : a;
+  const e = smooth(clamp((t - 0.2) / 0.6, 0, 1));
+  cam.tgt = a.map((v, k) => v + (b[k] - v) * e);
+  if (reduce) cam.cur = [...cam.tgt];
+  const near = t < 0.5 ? steps[i] : steps[i + 1] || steps[i];
+  if (near !== active) activate(near);
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $('#clock').textContent = `${Math.round((max > 0 ? scrollY / max : 0) * 90)}'`;
+}
+
+function activate(step) {
+  active = step;
+  const view = step.dataset.shot;
+  const i = step.dataset.i != null ? Number(step.dataset.i) : null;
+  document.body.dataset.view = view;
+  $$('.step.on').forEach((s) => s.classList.remove('on'));
+  step.classList.add('on');
+  $$('.orb').forEach((o) => o.classList.toggle('active', Number(o.dataset.go) === i));
+  if (i != null) ring.target = -(i / PROJECTS.length) * Math.PI * 2;
+  if (view === 'hands') setScreen(i);
+  $('#now').textContent = i != null ? `${view === 'brain' ? 'Brain' : 'Hands'} ${pad(i + 1)}/${pad(PROJECTS.length)} ${PROJECTS[i].short}` : LABELS[view];
+  const g = step.closest('[data-nav-group]')?.dataset.navGroup;
+  $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === g));
+}
+
+/* ---------- Ring of projects above the head ---------- */
+const ring = { angle: 0, target: null };
+let orbs = [], sizes = [];
+
+function placeRing(s, tx, ty) {
+  const vw = innerWidth;
+  const hx = tx + HEAD_TOP[0] * s, hy = ty + HEAD_TOP[1] * s;
+  const cardH = sizes[0]?.[1] || 50;
+  const panelLeft = $('#story').getBoundingClientRect().left;
+  const rx = phone() ? Math.min(vw * 0.36, 170) : clamp(Math.min(hx - 110, panelLeft - hx - 120), 140, 400);
+  const ry = phone() ? 46 : Math.min(rx * 0.2, 80);
+  const cy = hy - ry - cardH * 0.6;
   const n = orbs.length;
   for (let i = 0; i < n; i++) {
-    const el = orbs[i];
-    const [w, h] = sizes[i] || [0, 0];
     const th = ring.angle + (i / n) * Math.PI * 2;
-    const depth = (Math.cos(th) + 1) / 2; // 1 = front, 0 = back
-    const x = ring.cx + ring.rx * Math.sin(th);
-    const y = ring.cy + ring.ry * Math.cos(th);
-    const s = 0.5 + 0.5 * depth;
-    el.style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
-    const op = ring.mobile ? Math.max(0, (depth - 0.35) / 0.65) : 0.12 + 0.88 * depth * depth;
-    el.style.opacity = op.toFixed(3);
-    el.style.visibility = op < 0.03 ? 'hidden' : 'visible';
-    el.style.zIndex = depth > 0.55 ? 4 : 2; // front of the ring passes in front of Aryan
+    const d = (Math.cos(th) + 1) / 2;
+    const [w, h] = sizes[i];
+    const x = hx + rx * Math.sin(th), y = cy + ry * Math.cos(th);
+    orbs[i].style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0) scale(${(0.6 + 0.4 * d).toFixed(3)})`;
+    orbs[i].style.opacity = (phone() ? Math.max(0, (d - 0.3) / 0.7) : 0.15 + 0.85 * d * d).toFixed(3);
+    orbs[i].style.zIndex = Math.round(d * 10);
   }
 }
 
 let last = performance.now();
-function tick(now) {
+function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  if (ring.target !== null) {
-    const d = ((ring.target - ring.angle + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-    ring.angle += d * Math.min(1, dt * 6);
+  const k = reduce ? 1 : 1 - Math.exp(-dt * 7);
+  cam.cur = cam.cur.map((v, i) => v + (cam.tgt[i] - v) * k);
+  const [fx, fy, z, ax, ay] = cam.cur;
+  const s = (z * innerHeight) / 1536;
+  const tx = ax * innerWidth - fx * s, ty = ay * innerHeight - fy * s;
+  world.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+  document.documentElement.style.setProperty('--gx', `${(ax * 100).toFixed(1)}%`);
+
+  if (ring.target != null) {
+    const d = ((ring.target - ring.angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    ring.angle += d * Math.min(1, dt * 5);
     if (Math.abs(d) < 0.002) ring.target = null;
-  } else if (!ring.paused && !reduceMotion) {
-    ring.angle -= dt * 0.16;
-  }
-  placeOrbs();
-  requestAnimationFrame(tick);
+  } else if (!reduce && !ring.hover) ring.angle -= dt * 0.15;
+  if (document.body.dataset.view === 'brain') placeRing(s, tx, ty);
+  requestAnimationFrame(frame);
 }
 
-function bringToFront(i) {
-  ring.target = -(i / orbs.length) * Math.PI * 2;
+/* ---------- Kick ---------- */
+let kicking = false;
+function kick() {
+  if (kicking) return;
+  const pitch = $('#pitch');
+  const go = () => {
+    kicking = true;
+    $('#ball').classList.add('kicked');
+    setTimeout(() => $('#goal').classList.add('show'), 600);
+    setTimeout(() => { const c = $('#contact'); c.classList.add('scored'); c.focus({ preventScroll: true }); }, 900);
+    setTimeout(() => { $('#ball').classList.remove('kicked'); $('#goal').classList.remove('show'); kicking = false; }, 2600);
+  };
+  if (active !== pitch) { pitch.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); setTimeout(go, 800); }
+  else go();
 }
 
-/* ---------------- Parallax ---------------- */
+/* ---------- Boot ---------- */
+render();
+setScreen(null);
+orbs = $$('.orb');
+const remeasure = () => { sizes = orbs.map((o) => [o.offsetWidth, o.offsetHeight]); measure(); onScroll(); };
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', remeasure);
+addEventListener('load', remeasure);
+document.fonts?.ready.then(remeasure);
+new ResizeObserver(remeasure).observe($('#story'));
+remeasure();
+cam.cur = [...cam.tgt];
+requestAnimationFrame(frame);
 
-function parallax(e) {
-  if (reduceMotion) return;
-  const x = e.clientX / window.innerWidth - 0.5;
-  const y = e.clientY / window.innerHeight - 0.5;
-  $$('[data-depth]').forEach((el) => {
-    const d = Number(el.dataset.depth);
-    el.style.setProperty('--px', `${(x * 30 * d).toFixed(1)}px`);
-    el.style.setProperty('--py', `${(y * 16 * d).toFixed(1)}px`);
-  });
-}
-
-/* ---------------- Case study ---------------- */
-
-let openIdx = -1;
-let lastFocus = null;
-
-function renderCase(i) {
-  const p = PROJECTS[i];
-  $('#caseNum').textContent = `${pad(i + 1)} / ${pad(PROJECTS.length)}`;
-  $('#caseCat').textContent = p.category;
-  $('#caseTitle').textContent = p.title;
-  $('#caseClient').textContent = p.client;
-  $('#caseThink').innerHTML = `
-    <h4>The problem</h4><p>${esc(p.think.problem)}</p>
-    <h4>What I noticed</h4><p class="insight">${esc(p.think.insight)}</p>
-    <h4>The calls I made</h4><ol class="calls">${p.think.decisions.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>`;
-  const stats = p.build.metrics.length ? `<h4>Numbers</h4><ul class="stats">${p.build.metrics.map(statHTML).join('')}</ul>` : '';
-  $('#caseBuild').innerHTML = `
-    <ol class="calls">${p.build.items.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>
-    <h4>Tools</h4><ul class="chips">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-    ${stats}
-    <h4>Where it landed</h4><p>${esc(p.build.outcome)}</p>`;
-  $('#case').scrollTop = 0;
-}
-
-function openCase(i) {
-  if (openIdx < 0) lastFocus = document.activeElement;
-  openIdx = i;
-  renderCase(i);
-  $('#case').hidden = false;
-  document.body.style.overflow = 'hidden';
-  $('#caseTitle').focus({ preventScroll: true });
-}
-
-function closeCase() {
-  if (openIdx < 0) return;
-  openIdx = -1;
-  $('#case').hidden = true;
-  document.body.style.overflow = '';
-  lastFocus?.focus({ preventScroll: true });
-}
-
-const step = (d) => { openIdx = (openIdx + d + PROJECTS.length) % PROJECTS.length; renderCase(openIdx); };
-
-/* ---------------- Wire up ---------------- */
-
-renderContent();
-
-const img = $('#aryan');
-if (img.complete) layoutRing(); else img.addEventListener('load', layoutRing);
-window.addEventListener('resize', layoutRing);
-document.fonts?.ready.then(layoutRing);
-requestAnimationFrame(tick);
-
-$('#ring').addEventListener('pointerenter', () => (ring.paused = true), true);
-$('#ring').addEventListener('pointerleave', () => (ring.paused = false), true);
-$('#ring').addEventListener('focusin', (e) => {
-  const b = e.target.closest('.orb');
-  if (b) { ring.paused = true; bringToFront(Number(b.dataset.open)); }
-});
-$('#ring').addEventListener('focusout', () => (ring.paused = false));
-
+$('#ring').addEventListener('pointerover', () => (ring.hover = true));
+$('#ring').addEventListener('pointerout', () => (ring.hover = false));
 document.addEventListener('click', (e) => {
-  const o = e.target.closest('[data-open]');
-  if (o) {
-    const i = Number(o.dataset.open);
-    if (o.classList.contains('orb')) { bringToFront(i); setTimeout(() => openCase(i), reduceMotion ? 0 : 380); }
-    else openCase(i);
-  }
+  const g = e.target.closest('[data-go]');
+  if (g) document.getElementById(`p-${PROJECTS[Number(g.dataset.go)].id}`).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  if (e.target.closest('#ball, #kickBtn')) kick();
 });
-window.addEventListener('pointermove', parallax, { passive: true });
-document.addEventListener('keydown', (e) => {
-  if (openIdx < 0) return;
-  if (e.key === 'Escape') closeCase();
-  if (e.key === 'ArrowRight') step(1);
-  if (e.key === 'ArrowLeft') step(-1);
-});
-$('#caseClose').addEventListener('click', closeCase);
-$('#casePrev').addEventListener('click', () => step(-1));
-$('#caseNext').addEventListener('click', () => step(1));
