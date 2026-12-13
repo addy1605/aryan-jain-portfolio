@@ -10,16 +10,18 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const phone = () => window.innerWidth <= 860;
 
-/* ---------- Camera framings over the photo (1024 x 1536 px) ----------
-   f: point in the photo to frame, z: photo height as a multiple of the viewport height,
+/* ---------- Camera framings over the scene ----------
+   The scene is 3840 x 1836 px; Aryan's original 1024-wide photo starts at x = OX.
+   f: point to frame (photo x + OX, y), z: scene height as a multiple of the viewport height,
    a: where that point sits on screen (fractions of width / height). */
+const OX = 1408;
 const SHOTS = {
-  full: { f: [512, 790], z: [0.8, 0.46], a: [[0.33, 0.6], [0.5, 0.41]] },
-  brain: { f: [500, 175], z: [2.2, 1.55], a: [[0.33, 0.62], [0.5, 0.36]] },
-  hands: { f: [510, 640], z: [2.3, 1.3], a: [[0.33, 0.5], [0.5, 0.21]] },
-  feet: { f: [400, 1340], z: [2.0, 1.45], a: [[0.33, 0.56], [0.5, 0.3]] },
+  full: { f: [OX + 512, 790], z: [0.8, 0.46], a: [[0.33, 0.6], [0.5, 0.41]] },
+  brain: { f: [OX + 500, 175], z: [2.2, 1.55], a: [[0.33, 0.62], [0.5, 0.36]] },
+  hands: { f: [OX + 510, 640], z: [2.3, 1.3], a: [[0.33, 0.5], [0.5, 0.21]] },
+  feet: { f: [OX + 400, 1340], z: [2.0, 1.45], a: [[0.33, 0.56], [0.5, 0.3]] },
 };
-const HEAD_TOP = [500, 72]; // top of his hair, in photo pixels
+const HEAD_TOP = [OX + 500, 72]; // top of his hair
 const LABELS = { full: 'Kick-off', brain: 'In the brain', hands: 'In the hands', feet: 'At the feet' };
 
 const shotVec = (name) => {

@@ -1,6 +1,6 @@
 /* One photo, one spotlight, a camera that follows the scroll. Football broadcast details on top. */
 :root {
-  --bg: #060403;
+  --bg: #040405;
   --panel: rgba(14, 10, 8, 0.84);
   --text: #f4eee5;
   --muted: #ab9f90;
@@ -26,14 +26,14 @@ button { font: inherit; color: inherit; }
 /* ---------- Stage ---------- */
 .stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 .glow { position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at var(--gx, 36%) 45%, rgba(120, 78, 40, 0.22), transparent 70%); }
-.world { position: absolute; left: 0; top: 0; width: 1024px; height: 1536px; transform-origin: 0 0; will-change: transform; }
-.scene { position: absolute; inset: 0; width: 1024px; height: 1536px; display: block;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 88%, transparent);
-  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 88%, transparent); mask-composite: intersect; }
-.patch { position: absolute; left: 166px; top: 1266px; width: 176px; height: 192px; }
+.world { --ox: 1408px; position: absolute; left: 0; top: 0; width: 3840px; height: 1836px; transform-origin: 0 0; will-change: transform; }
+.scene { position: absolute; inset: 0; width: 3840px; height: 1836px; display: block;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(180deg, transparent, #000 9%, #000 90%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(180deg, transparent, #000 9%, #000 90%, transparent); mask-composite: intersect; }
+.patch { position: absolute; left: calc(var(--ox) + 166px); top: 1266px; width: 180px; height: 196px; }
 
 /* Laptop screen: content drawn in photo pixels, so it zooms with the camera */
-.screen { position: absolute; left: 389px; top: 552px; width: 243px; height: 151px; overflow: hidden; border-radius: 2px;
+.screen { position: absolute; left: calc(var(--ox) + 389px); top: 552px; width: 243px; height: 151px; overflow: hidden; border-radius: 2px;
   background: linear-gradient(180deg, #121a2c, #0a0f1b); box-shadow: 0 0 22px rgba(120, 160, 255, 0.25); }
 .screen-inner { position: absolute; inset: 0; padding: 9px 10px; font-size: 7.4px; line-height: 1.35; color: #e8ecf5; transition: opacity 0.35s; }
 .screen-inner.fade { opacity: 0; }
@@ -52,7 +52,7 @@ button { font: inherit; color: inherit; }
 .sc-boot b::after { content: '_'; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
-.ball { position: absolute; left: 181px; top: 1277px; width: 160px; height: 160px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.ball { position: absolute; left: calc(var(--ox) + 181px); top: 1277px; width: 160px; height: 160px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
 .ball img { width: 100%; height: 100%; display: block; transform-origin: 50% 50%; }
 body[data-view='feet'] .ball img { animation: tap 1.3s ease-in-out infinite; }
 @keyframes tap { 50% { transform: translateY(-10px) rotate(-6deg); } }
