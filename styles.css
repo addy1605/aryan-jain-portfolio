@@ -1,3 +1,11 @@
+/* Self-hosted: no third-party request, and the font is ready with the page */
+@font-face { font-family: 'Schibsted Grotesk'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/schibsted-grotesk-400.woff2') format('woff2'); }
+@font-face { font-family: 'Schibsted Grotesk'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/schibsted-grotesk-500.woff2') format('woff2'); }
+@font-face { font-family: 'Schibsted Grotesk'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/schibsted-grotesk-600.woff2') format('woff2'); }
+@font-face { font-family: 'Schibsted Grotesk'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/schibsted-grotesk-700.woff2') format('woff2'); }
+@font-face { font-family: 'Schibsted Grotesk'; font-style: normal; font-weight: 800; font-display: swap; src: url('fonts/schibsted-grotesk-800.woff2') format('woff2'); }
+@font-face { font-family: 'Schibsted Grotesk'; font-style: normal; font-weight: 900; font-display: swap; src: url('fonts/schibsted-grotesk-900.woff2') format('woff2'); }
+
 /* One photo, one spotlight, a camera that follows the scroll. Football broadcast details on top. */
 :root {
   /* Matchday at night: navy-charcoal surfaces from the stadium sky, chalk-white text, one accent taken from the kit's red. */
@@ -84,6 +92,8 @@ body[data-view='brain'] .orb, body[data-view='full'] .orb { pointer-events: auto
 .jumpnav a.active { background: var(--text); color: var(--bg); }
 
 /* ---------- Story panels ---------- */
+/* Cards scroll under the menu: a short fade keeps the menu readable over them */
+.topfade { position: fixed; top: 0; left: 0; right: 0; height: 84px; z-index: 15; pointer-events: none; background: linear-gradient(var(--bg) 40%, rgba(11, 14, 19, 0)); opacity: 0.92; }
 .story { position: relative; z-index: 10; width: min(540px, 40vw); margin: 0 clamp(20px, 5vw, 72px) 0 auto; pointer-events: none; }
 .step { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 100px 0; }
 .card { pointer-events: auto; background: var(--surface); border-top: 3px solid var(--accent); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); padding: 28px 30px; opacity: 0.25; transform: translateY(16px); transition: opacity 0.5s, transform 0.6s cubic-bezier(.2,.8,.2,1); }
