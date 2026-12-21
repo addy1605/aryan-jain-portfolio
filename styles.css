@@ -72,6 +72,9 @@ body[data-view='brain'] .ring, body[data-view='full'] .ring { opacity: 1; }
 body[data-view='brain'] .orb, body[data-view='full'] .orb { pointer-events: auto; }
 .orb { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: none; will-change: transform, opacity; }
 .orb-ball { width: 58px; height: 58px; display: block; border-radius: 50%; transition: box-shadow 0.3s; }
+.orb-ball, .orb-shadow { opacity: var(--o, 1); }
+.orb .orb-label { opacity: 0; transition: opacity 0.25s; }
+.orb.front .orb-label, .orb.active .orb-label, .orb:hover .orb-label { opacity: 1; }
 .orb-shadow { position: absolute; top: 52px; left: 50%; width: 46px; height: 12px; margin-left: -23px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent); }
 .orb-label { font-size: 13px; font-weight: 700; white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: var(--surface); color: var(--text); }
 .orb-label b { color: var(--accent-ink); margin-right: 3px; }
@@ -96,9 +99,13 @@ body[data-view='brain'] .orb, body[data-view='full'] .orb { pointer-events: auto
 .topfade { position: fixed; top: 0; left: 0; right: 0; height: 84px; z-index: 15; pointer-events: none; background: linear-gradient(var(--bg) 40%, rgba(11, 14, 19, 0)); opacity: 0.92; }
 .story { position: relative; z-index: 10; width: min(540px, 40vw); margin: 0 clamp(20px, 5vw, 72px) 0 auto; pointer-events: none; }
 .step { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 100px 0; }
-.card { pointer-events: auto; background: var(--surface); border-top: 3px solid var(--accent); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); padding: 28px 30px; opacity: 0.25; transform: translateY(16px); transition: opacity 0.5s, transform 0.6s cubic-bezier(.2,.8,.2,1); }
-.step.on .card { opacity: 1; transform: none; }
+.card { pointer-events: auto; background: var(--surface); border-top: 3px solid var(--accent); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); padding: 28px 30px; opacity: 0; transform: translateY(16px); transition: opacity 0.5s, transform 0.6s cubic-bezier(.2,.8,.2,1); }
+/* one card at a time: the others are fully faded (a dimmed card is unreadable text), and can't catch clicks meant for the scene */
+.step:not(.on) .card { pointer-events: none; }
+.step.on .card, .card:focus-within { opacity: 1; transform: none; pointer-events: auto; }
 .kicker { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--accent-ink); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+h1, h2, h3, .p-title, .p-client, p, li { overflow-wrap: break-word; }
+.p-head > div { min-width: 0; }  /* lets a long word like a domain wrap instead of pushing the card wider */
 h1, h2, .p-title { font-weight: 900; letter-spacing: -0.035em; line-height: 0.98; margin: 0 0 14px; }
 h1 { font-size: clamp(52px, 6vw, 96px); }
 h2 { font-size: clamp(34px, 3.4vw, 52px); }
@@ -133,7 +140,7 @@ h2 { font-size: clamp(34px, 3.4vw, 52px); }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .chips li { font-size: 14px; padding: 3px 11px; border-radius: 999px; background: var(--surface-2); color: var(--body); }
 .skills { display: grid; gap: 12px; }
-.skill-group h4 { margin: 0 0 4px; font-size: 15px; color: var(--accent-ink); }
+.skill-group h3 { margin: 0 0 4px; font-size: 15px; color: var(--accent-ink); }
 .skill-group p { margin: 0; color: var(--muted); font-size: 15px; }
 
 .kick { align-self: flex-start; cursor: pointer; border: 0; background: var(--accent); color: #fff; font-weight: 800; font-size: 18px; padding: 12px 26px; border-radius: 999px; margin: 6px 0 22px; }
@@ -164,6 +171,7 @@ h2 { font-size: clamp(34px, 3.4vw, 52px); }
   .bug > * { padding: 7px 9px; }
   .bug-num { width: 28px; font-size: 15px; }
   .bug-now { display: none; }
+  .bug, .jumpnav { max-width: calc(100vw - 20px); }
   .jumpnav { top: 10px; right: 10px; font-size: 13px; }
   .jumpnav a { padding: 7px 9px; }
   .story { width: auto; margin: 0 12px; }
@@ -173,4 +181,22 @@ h2 { font-size: clamp(34px, 3.4vw, 52px); }
   .orb-ball { width: 40px; height: 40px; }
   .orb-shadow { top: 36px; width: 32px; height: 9px; margin-left: -16px; }
   .orb-label { font-size: 11px; padding: 2px 8px; }
+}
+/* Phone held sideways: card on the right, Aryan on the left, like a small desktop */
+@media (orientation: landscape) and (max-height: 520px) {
+  .story { width: min(430px, 52vw); margin: 0 12px 0 auto; }
+  .step { min-height: 100vh; justify-content: center; padding: 56px 0 20px; }
+  .card { padding: 18px 20px; }
+  h1 { font-size: 44px; }
+  h2 { font-size: 30px; }
+}
+/* Phones: the score bug and the menu share one row, so the bug gives up the clock, then the name */
+@media (max-width: 480px) {
+  .bug-clock { display: none; }
+  .jumpnav { gap: 1px; font-size: 12.5px; }
+  .jumpnav a { padding: 7px 7px; }
+}
+@media (max-width: 360px) {
+  .bug-team > span:last-child { display: none; }
+  .bug-team { gap: 0; padding-right: 0; }
 }

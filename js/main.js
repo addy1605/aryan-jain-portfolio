@@ -8,7 +8,8 @@ const pad = (n) => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (t) => t * t * (3 - 2 * t);
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const phone = () => window.innerWidth <= 860;
+// stacked phone layout; a phone held sideways is short and wide, so it gets the side-by-side layout instead
+const phone = () => window.innerWidth <= 860 && !(window.innerWidth > window.innerHeight && window.innerHeight <= 520);
 
 /* ---------- Camera framings over the scene ----------
    The scene is 3840 x 1836 px; Aryan's original 1024-wide photo starts at x = OX.
@@ -42,7 +43,7 @@ function render() {
   $('#principles').innerHTML = PRINCIPLES.map((p) => `<li><strong>${esc(p.title)}.</strong> ${esc(p.text)}</li>`).join('');
   $('#experience').innerHTML = EXPERIENCE.map((e) => `<li><strong>${esc(e.role)}</strong><span>${esc(e.when)}</span><em>${esc(e.org)}</em></li>`).join('');
   $('#certs').textContent = `Certifications: ${CERTS.join(', ')}`;
-  $('#skills').innerHTML = SKILLS.map((g) => `<div class="skill-group"><h4>${esc(g.group)}</h4><p>${g.items.map(esc).join(', ')}</p></div>`).join('');
+  $('#skills').innerHTML = SKILLS.map((g) => `<div class="skill-group"><h3>${esc(g.group)}</h3><p>${g.items.map(esc).join(', ')}</p></div>`).join('');
 
   // Each project: one stop in the brain (thinking), one at the hands (building).
   $('#work').innerHTML = PROJECTS.map((p, i) => {
@@ -60,8 +61,8 @@ function render() {
     </article>
     <article class="step project" data-shot="hands" data-i="${i}" aria-label="${esc(p.title)}: what I built">
       <div class="card">
-        <p class="kicker"><span class="pill pill-hands">What I built</span>${n} ${esc(p.short)}</p>
-        ${p.shot ? `<img class="shot" src="${esc(p.shot)}" alt="Screen from ${esc(p.title)}" loading="lazy" />` : ''}
+        <p class="kicker"><span class="pill pill-hands">What I built</span>${n} ${esc(p.short)}</p>${p.shot ? `
+        <img class="shot" src="${esc(p.shot)}" alt="Screen from ${esc(p.title)}" width="1280" height="800" loading="lazy" />` : ''}
         ${listHTML(p.build.items)}
         <h4>Tools</h4><ul class="chips">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
         <h4>Where it landed</h4><p>${esc(p.build.outcome)}</p>
@@ -70,8 +71,8 @@ function render() {
   }).join('');
 
   $('#ring').innerHTML = PROJECTS.map((p, i) => `
-    <button class="orb" type="button" data-go="${i}" aria-label="Go to project ${i + 1}: ${esc(p.title)}">
-      <span class="orb-shadow"></span><img class="orb-ball" src="img/ball.webp" alt="" />
+    <button class="orb" type="button" tabindex="-1" data-go="${i}" aria-label="Go to project ${i + 1}: ${esc(p.title)}">
+      <span class="orb-shadow"></span><img class="orb-ball" src="img/ball.webp" width="160" height="160" alt="" />
       <span class="orb-label"><b>${pad(i + 1)}</b> ${esc(p.short)}</span>
     </button>`).join('');
 
@@ -173,7 +174,11 @@ function placeRing(s, tx, ty, small = false) {
     const [w, h] = sizes[i];
     const x = hx + rx * Math.sin(th), y = cy + ry * Math.cos(th);
     orbs[i].style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0) scale(${((0.6 + 0.4 * d) * k).toFixed(3)})`;
-    orbs[i].style.opacity = (phone() ? Math.max(0, (d - 0.3) / 0.7) : 0.15 + 0.85 * d * d).toFixed(3);
+    // depth fades the ball, not its label: back balls go unlabelled, front ones keep a full-contrast label
+    const o = phone() ? Math.max(0, (d - 0.3) / 0.7) : 0.15 + 0.85 * d * d;
+    orbs[i].style.setProperty('--o', o.toFixed(3));
+    orbs[i].classList.toggle('front', d > 0.62);
+    orbs[i].style.visibility = o < 0.02 ? 'hidden' : '';
     orbs[i].style.zIndex = Math.round(d * 10);
     // a ball rolling round the orbit turns by distance travelled / its radius
     balls[i].style.transform = `rotate(${((-ring.angle * rx) / 29 * 57.3).toFixed(1)}deg)`;
