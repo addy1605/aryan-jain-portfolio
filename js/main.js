@@ -25,9 +25,12 @@ const SHOTS = {
 const HEAD_TOP = [OX + 500, 72]; // top of his hair
 const LABELS = { full: 'Kick-off', brain: 'In the brain', hands: 'In the hands', feet: 'At the feet' };
 
+// Window facts, refreshed by measure()
+const view = { w: innerWidth, h: innerHeight, phone: phone(), max: 1 };
+
 const shotVec = (name) => {
   const s = SHOTS[name];
-  const m = phone() ? 1 : 0;
+  const m = view.phone ? 1 : 0;
   return [s.f[0], s.f[1], s.z[m], s.a[m][0], s.a[m][1]];
 };
 
@@ -135,33 +138,40 @@ function setScreen(i) {
 /* ---------- Camera ---------- */
 const world = $('#world');
 const cam = { cur: shotVec('full'), tgt: shotVec('full') };
-let steps = [], centers = [], active = null;
-const clockEl = $('#clock');
+let steps = [], active = null, lastClock = '';
+const clockEl = $('#clock'), tickEl = $('#tickClock');
 
+// Everything that needs layout is read here, once per resize, never while scrolling.
+let tops = [];
 function measure() {
+  // On phones the address bar hides and shows while scrolling. That is not a real resize: keep the old height so the picture doesn't re-zoom.
+  if (innerWidth !== view.w || Math.abs(innerHeight - view.h) > 160 || !steps.length) { view.w = innerWidth; view.h = innerHeight; }
+  view.phone = phone();
+  view.max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   steps = $$('.story .step');
-  centers = steps.map((el) => { const r = el.getBoundingClientRect(); return r.top + scrollY + r.height / 2; });
+  tops = steps.map((el) => el.getBoundingClientRect().top + scrollY);
+  tops.push(Infinity);
 }
 
-function onScroll() {
+/* The camera holds one shot for the whole of a step, however tall it is, and moves only around the join between two steps. */
+function update() {
   if (!steps.length) return;
-  const y = scrollY + innerHeight * (phone() ? 0.7 : 0.5);
+  const sy = scrollY;
+  const y = sy + view.h * (view.phone ? 0.7 : 0.5);
+  const span = view.h * 0.32;
   let i = 0;
-  while (i < centers.length - 1 && centers[i + 1] <= y) i++;
-  let t = 0;
-  if (y > centers[0] && i < centers.length - 1) t = clamp((y - centers[i]) / (centers[i + 1] - centers[i]), 0, 1);
-  const a = shotVec(steps[i].dataset.shot);
-  const b = i < steps.length - 1 ? shotVec(steps[i + 1].dataset.shot) : a;
-  const e = smooth(clamp((t - 0.2) / 0.6, 0, 1));
-  cam.tgt = a.map((v, k) => v + (b[k] - v) * e);
-  if (party != null && Math.abs(scrollY - party) > 40) party = null;
-  if (party != null) cam.tgt = shotVec('full');
+  while (y >= tops[i + 1]) i++;
+  let a = i, b = i, e = 0;
+  if (i > 0 && y - tops[i] < span) { a = i - 1; e = smooth((y - tops[i] + span) / (2 * span)); }
+  else if (tops[i + 1] - y < span) { b = i + 1; e = smooth((y - tops[i + 1] + span) / (2 * span)); }
+  const A = shotVec(steps[a].dataset.shot), B = shotVec(steps[b].dataset.shot);
+  if (party != null && Math.abs(sy - party) > 40) party = null;
+  cam.tgt = party != null ? shotVec('full') : A.map((v, k) => v + (B[k] - v) * e);
   if (reduce) cam.cur = [...cam.tgt];
-  const near = t < 0.5 ? steps[i] : steps[i + 1] || steps[i];
-  if (near !== active) activate(near);
-  const max = document.documentElement.scrollHeight - innerHeight;
-  const clock = `${Math.round((max > 0 ? scrollY / max : 0) * 90)}'`;
-  if (clockEl.textContent !== clock) { clockEl.textContent = clock; $('#tickClock').textContent = clock; }
+  if (steps[i] !== active) activate(steps[i]);
+  const clock = `${Math.round(clamp(sy / view.max, 0, 1) * 90)}'`;
+  if (clock !== lastClock) { lastClock = clock; clockEl.textContent = clock; tickEl.textContent = clock; }
+  wake();
 }
 
 // Commentary: a lower-third line for whatever is on screen
@@ -213,6 +223,7 @@ function setCrowd(up) {
   if (crowd.up === up) return;
   crowd.up = up;
   if (!crowd.cards.length) seatCrowd();
+  crowd.cv.style.display = 'block';
   if (reduce) { crowd.t = up ? 1 : 0; return drawCrowd(); }
   cancelAnimationFrame(crowd.raf);
   let prev = performance.now();
@@ -220,6 +231,7 @@ function setCrowd(up) {
     crowd.t = clamp(crowd.t + ((up ? 1 : -2) * (now - prev)) / 1300, 0, 1);
     prev = now;
     drawCrowd();
+    if (crowd.t === 0) crowd.cv.style.display = 'none'; // nothing to show: take it off the graphics card
     if (crowd.t !== (up ? 1 : 0)) crowd.raf = requestAnimationFrame(tick);
   };
   crowd.raf = requestAnimationFrame(tick);
@@ -229,12 +241,12 @@ function setCrowd(up) {
 let party = null; // scroll position it started from
 async function celebrate() {
   party = scrollY;
-  onScroll();
+  update();
   setCrowd(true);
   say('The whole stand is on its feet!');
   for (let i = 0; i < 34 && party != null; i++) await wait(100);
   party = null;
-  onScroll();
+  update();
   setCrowd(active?.id === 'career');
   if (active?.id === 'pitch') say('What a finish. Time to talk to Aryan.');
 }
@@ -242,15 +254,13 @@ async function celebrate() {
 function activate(step) {
   active = step;
   setCrowd(step.id === 'career' || party != null);
-  const view = step.dataset.shot;
+  const shot = step.dataset.shot;
   const i = step.dataset.i != null ? Number(step.dataset.i) : null;
-  document.body.dataset.view = view;
-  $$('.step.on').forEach((s) => s.classList.remove('on'));
-  step.classList.add('on');
+  document.body.dataset.view = shot;
   $$('.orb').forEach((o) => o.classList.toggle('active', Number(o.dataset.go) === i));
   if (i != null) ring.target = -(i / PROJECTS.length) * Math.PI * 2;
-  if (view === 'hands') setScreen(i);
-  $('#now').textContent = i != null ? `${view === 'brain' ? 'Brain' : 'Hands'} ${pad(i + 1)}/${pad(PROJECTS.length)} ${PROJECTS[i].short}` : step.dataset.label || LABELS[view];
+  if (shot === 'hands') setScreen(i);
+  $('#now').textContent = i != null ? `${shot === 'brain' ? 'Brain' : 'Hands'} ${pad(i + 1)}/${pad(PROJECTS.length)} ${PROJECTS[i].short}` : step.dataset.label || LABELS[shot];
   say(step.dataset.say);
   const g = step.closest('[data-nav-group]')?.dataset.navGroup;
   $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === g));
@@ -258,15 +268,17 @@ function activate(step) {
 
 /* ---------- Ring of projects above the head ---------- */
 const ring = { angle: 0, target: null };
-let orbs = [], balls = [], sizes = [], panelLeft = 0;
+let orbs = [], balls = [], shadows = [], sizes = [], panelLeft = 0;
+const was = [];
+let lamps = $('#lamps');
 
 function placeRing(s, tx, ty, small = false) {
-  const vw = innerWidth;
+  const vw = view.w;
   const hx = tx + HEAD_TOP[0] * s, hy = ty + HEAD_TOP[1] * s;
   const cardH = sizes[0]?.[1] || 50;
-  let rx = phone() ? Math.min(vw * 0.36, 170) : clamp(Math.min(hx - 110, panelLeft - hx - 120), 140, 400);
-  let ry = phone() ? 46 : Math.min(rx * 0.2, 80);
-  if (small) { rx = phone() ? Math.min(vw * 0.32, 130) : Math.min(rx, 230); ry = phone() ? 30 : 46; }
+  let rx = view.phone ? Math.min(vw * 0.36, 170) : clamp(Math.min(hx - 110, panelLeft - hx - 120), 140, 400);
+  let ry = view.phone ? 46 : Math.min(rx * 0.2, 80);
+  if (small) { rx = view.phone ? Math.min(vw * 0.32, 130) : Math.min(rx, 230); ry = view.phone ? 30 : 46; }
   const k = small ? 0.78 : 1;
   const cy = hy - ry - cardH * 0.6 * k;
   const n = orbs.length;
@@ -277,42 +289,57 @@ function placeRing(s, tx, ty, small = false) {
     const x = hx + rx * Math.sin(th), y = cy + ry * Math.cos(th);
     orbs[i].style.transform = `translate3d(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px, 0) scale(${((0.6 + 0.4 * d) * k).toFixed(3)})`;
     // depth fades the ball, not its label: back balls go unlabelled, front ones keep a full-contrast label
-    const o = phone() ? Math.max(0, (d - 0.3) / 0.7) : 0.15 + 0.85 * d * d;
-    orbs[i].style.setProperty('--o', o.toFixed(3));
-    orbs[i].classList.toggle('front', d > 0.62);
-    orbs[i].style.visibility = o < 0.02 ? 'hidden' : '';
-    orbs[i].style.zIndex = Math.round(d * 10);
+    const o = view.phone ? Math.max(0, (d - 0.3) / 0.7) : 0.15 + 0.85 * d * d;
+    balls[i].style.opacity = shadows[i].style.opacity = o.toFixed(2);
+    // these restyle the page, so they are only written when they really change
+    const front = d > 0.62, zi = Math.round(d * 10), st = was[i] || (was[i] = {});
+    if (st.front !== front) orbs[i].classList.toggle('front', (st.front = front));
+    if (st.zi !== zi) orbs[i].style.zIndex = st.zi = zi;
     // a ball rolling round the orbit turns by distance travelled / its radius
     balls[i].style.transform = `rotate(${((-ring.angle * rx) / 29 * 57.3).toFixed(1)}deg)`;
   }
 }
 
-let last = performance.now();
-let lastT = '', lastGx = '';
+/* The frame loop runs only while something is moving, then goes to sleep. */
+let last = 0, awake = false, dirty = false, lastT = '';
+function wake() {
+  if (awake) return;
+  awake = true;
+  last = performance.now();
+  requestAnimationFrame(frame);
+}
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.05);
+  if (dirty) { dirty = false; update(); }
+  const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
-  const k = reduce ? 1 : 1 - Math.exp(-dt * (party != null ? 3.5 : 8));
-  cam.cur = cam.cur.map((v, i) => v + (cam.tgt[i] - v) * k);
+  // quick enough to feel attached to the scroll, soft enough to hide a mouse wheel's steps
+  const k = reduce ? 1 : 1 - Math.exp(-dt * (party != null ? 3.5 : 18));
+  let moving = false;
+  cam.cur = cam.cur.map((v, i) => {
+    const d = cam.tgt[i] - v;
+    if (Math.abs(d) < (i < 2 ? 0.05 : 0.0002)) return cam.tgt[i];
+    moving = true;
+    return v + d * k;
+  });
   const [fx, fy, z, ax, ay] = cam.cur;
-  const s = (z * innerHeight) / 1536;
-  const tx = ax * innerWidth - fx * s, ty = ay * innerHeight - fy * s;
+  const s = (z * view.h) / 1536;
+  const tx = ax * view.w - fx * s, ty = ay * view.h - fy * s;
   const t = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
-  if (t !== lastT) { world.style.transform = t; lastT = t; }
-  const gx = `${Math.round(ax * 100)}%`;
-  if (gx !== lastGx) { document.documentElement.style.setProperty('--gx', gx); lastGx = gx; }
+  if (t !== lastT) { world.style.transform = t; if (lamps) lamps.style.transform = t; lastT = t; }
 
   const v = document.body.dataset.view;
   const ringOn = v === 'brain' || v === 'full';
   if (ringOn) {
     if (ring.target != null) {
       const d = ((ring.target - ring.angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-      ring.angle += d * Math.min(1, dt * 4);
+      ring.angle += d * Math.min(1, dt * 5);
       if (Math.abs(d) < 0.002) ring.target = null;
     } else if (!reduce && !ring.hover) ring.angle -= dt * 0.12;
     placeRing(s, tx, ty, v === 'full');
+    moving ||= !reduce;
   }
-  requestAnimationFrame(frame);
+  if (moving || dirty) requestAnimationFrame(frame);
+  else awake = false;
 }
 
 /* ---------- Instant jumps (menu, project list, footballs) ----------
@@ -326,7 +353,7 @@ function jumpTo(el, block = 'start') {
     if (r && phone()) scrollTo(0, scrollY + r.top - innerHeight * 0.45);
     else if (r && r.height > innerHeight - 150) scrollTo(0, scrollY + r.top - 84);
     else el.scrollIntoView({ behavior: 'auto', block });
-    onScroll();
+    update();
     cam.cur = [...cam.tgt];
     if (ring.target != null) { ring.angle = ring.target; ring.target = null; } // the orbit is already in place after the cut
     document.body.classList.remove('cut');
@@ -384,6 +411,7 @@ async function kick(zone = Math.floor(Math.random() * 5)) {
   shots++;
   if (!saved) {
     goals++;
+    $('#goal').style.left = `${cam.cur[3] * 100}%`;
     $('#goal').classList.add('show');
     $('#contact').classList.add('scored');
   }
@@ -413,22 +441,24 @@ setScreen(null);
 showPlayer('Next.js');
 orbs = $$('.orb');
 balls = orbs.map((o) => o.querySelector('.orb-ball'));
+shadows = orbs.map((o) => o.querySelector('.orb-shadow'));
 const remeasure = () => {
   sizes = orbs.map((o) => [o.offsetWidth, o.offsetHeight]);
   panelLeft = $('#story').getBoundingClientRect().left;
-  measure(); onScroll();
+  measure(); update();
 };
-addEventListener('scroll', onScroll, { passive: true });
+addEventListener('scroll', () => { dirty = true; wake(); }, { passive: true });
 addEventListener('resize', remeasure);
 addEventListener('load', remeasure);
 document.fonts?.ready.then(remeasure);
 new ResizeObserver(remeasure).observe($('#story'));
 remeasure();
 cam.cur = [...cam.tgt];
-requestAnimationFrame(frame);
+wake();
 
 // lights: clear the opening when it ends, or straight away if someone starts using the page
-const lightsOn = () => document.documentElement.classList.remove('lights-off');
+const lightsOn = () => { document.documentElement.classList.remove('lights-off'); lamps?.remove(); lamps = null; };
+if (!document.documentElement.classList.contains('lights-off')) lightsOn();
 $('#night').addEventListener('animationend', (e) => { if (e.animationName === 'dawn') setTimeout(lightsOn, 400); });
 ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((t) => addEventListener(t, lightsOn, { once: true, passive: true }));
 

@@ -45,9 +45,8 @@
   </script>
   <noscript><style>
     /* without the camera script: a still of the whole scene and fully visible cards */
-    .world, .ring, .scroll-hint, .jumpnav { display: none; }
+    .world, .ring, .lamps, .scroll-hint, .jumpnav { display: none; }
     .stage { background: var(--bg) url(img/scene.webp) 60% 60% / cover no-repeat; }
-    .card { opacity: 1 !important; transform: none !important; }
     .calls + .lede { margin-top: 14px; }
   </style></noscript>
 </head>
@@ -62,8 +61,9 @@
       <img class="patch" src="img/patch.webp" width="180" height="196" alt="" />
       <div class="screen" id="screen"><div class="screen-inner" id="screenInner"></div></div>
       <button class="ball" id="ball" type="button" tabindex="-1" aria-label="Kick the ball"><img src="img/ball.webp" width="160" height="160" alt="" /></button>
-      <div class="night" id="night"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
+    <div class="night" id="night"></div>
+    <div class="lamps" id="lamps"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="ring" id="ring"></div>
   </div>
 

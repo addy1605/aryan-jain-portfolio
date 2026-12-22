@@ -31,24 +31,28 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Stage ---------- */
-.stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--bg); transition: opacity 0.14s ease-out; }
+.stage { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; contain: strict; z-index: 0; overflow: hidden; background: var(--bg); transition: opacity 0.14s ease-out; }
 body.cut .stage { opacity: 0; transition-duration: 0.12s; }
 .world { --ox: 1408px; position: absolute; left: 0; top: 0; width: 3840px; height: 1836px; transform-origin: 0 0; will-change: transform; }
-.scene { position: absolute; inset: 0; width: 3840px; height: 1836px; display: block; }
+/* its own layer: the graphics card moves and zooms the finished photo instead of the browser redrawing it */
+.scene { position: absolute; inset: 0; width: 3840px; height: 1836px; display: block; will-change: transform; }
 .patch { position: absolute; left: calc(var(--ox) + 166px); top: 1266px; width: 180px; height: 196px; }
 
 /* Crowd cards, held up in the stands on either side of him */
-.crowd { position: absolute; left: 1080px; top: 432px; width: 1620px; height: 290px; }
+.crowd { position: absolute; left: 1080px; top: 432px; width: 1620px; height: 290px; display: none; }
 
 /* Floodlights: darkness over the picture, and five banks that strike one after another */
 .night { display: none; }
-.lights-off .night { display: block; position: absolute; inset: 0; background: #03050a; box-shadow: 0 0 0 2500px #03050a; animation: dawn 2.3s linear both; }
-.night i { position: absolute; width: 134px; height: 11px; border-radius: 6px; background: #fffdf6; box-shadow: 0 0 26px 10px rgba(255, 244, 214, 0.75), 0 0 150px 60px rgba(255, 236, 190, 0.35); opacity: 0; animation: strike 0.5s linear both; }
-.night i:nth-child(1) { left: 953px; top: 254px; animation-delay: 0.35s; }
-.night i:nth-child(2) { left: 2453px; top: 272px; animation-delay: 0.65s; }
-.night i:nth-child(3) { left: 1253px; top: 272px; animation-delay: 0.95s; }
-.night i:nth-child(4) { left: 2153px; top: 283px; animation-delay: 1.2s; }
-.night i:nth-child(5) { left: 1553px; top: 283px; animation-delay: 1.45s; }
+.lights-off .night { display: block; position: absolute; inset: 0; background: #03050a; animation: dawn 2.3s linear both; }
+.lamps { display: none; }
+.lights-off .lamps { display: block; position: absolute; left: 0; top: 0; transform-origin: 0 0; animation: dawnlamps 2.3s linear both; }
+@keyframes dawnlamps { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
+.lamps i { position: absolute; width: 134px; height: 11px; border-radius: 6px; background: #fffdf6; box-shadow: 0 0 26px 10px rgba(255, 244, 214, 0.75), 0 0 150px 60px rgba(255, 236, 190, 0.35); opacity: 0; animation: strike 0.5s linear both; }
+.lamps i:nth-child(1) { left: 953px; top: 254px; animation-delay: 0.35s; }
+.lamps i:nth-child(2) { left: 2453px; top: 272px; animation-delay: 0.65s; }
+.lamps i:nth-child(3) { left: 1253px; top: 272px; animation-delay: 0.95s; }
+.lamps i:nth-child(4) { left: 2153px; top: 283px; animation-delay: 1.2s; }
+.lamps i:nth-child(5) { left: 1553px; top: 283px; animation-delay: 1.45s; }
 @keyframes strike { 0% { opacity: 0; } 8% { opacity: 1; } 22% { opacity: 0.25; } 40%, 100% { opacity: 1; } }
 /* each bank that strikes takes a step of the darkness away */
 @keyframes dawn { 0%, 15% { opacity: 0.97; } 17%, 28% { opacity: 0.9; } 30%, 41% { opacity: 0.78; } 43%, 52% { opacity: 0.62; } 54%, 63% { opacity: 0.44; } 65%, 72% { opacity: 0.26; } 100% { opacity: 0; } }
@@ -88,9 +92,9 @@ body[data-view='feet'] .ball:not(.kicked) img { animation: roll 2.4s cubic-bezie
 .ring { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
 body[data-view='brain'] .ring, body[data-view='full'] .ring { opacity: 1; }
 body[data-view='brain'] .orb, body[data-view='full'] .orb { pointer-events: auto; }
-.orb { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: none; will-change: transform, opacity; }
+.orb { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: none; will-change: transform; }
 .orb-ball { width: 58px; height: 58px; display: block; border-radius: 50%; transition: box-shadow 0.3s; }
-.orb-ball, .orb-shadow { opacity: var(--o, 1); }
+.orb-ball, .orb-shadow { will-change: transform, opacity; }
 .orb .orb-label { opacity: 0; transition: opacity 0.25s; }
 .orb.front .orb-label, .orb.active .orb-label, .orb:hover .orb-label { opacity: 1; }
 .orb-shadow { position: absolute; top: 52px; left: 50%; width: 46px; height: 12px; margin-left: -23px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent); }
@@ -101,7 +105,7 @@ body[data-view='brain'] .orb, body[data-view='full'] .orb { pointer-events: auto
 .orb:hover .orb-label b, .orb.active .orb-label b { color: #fff; }
 
 /* ---------- Broadcast bug + nav ---------- */
-.bug { position: fixed; top: 18px; left: 18px; z-index: 20; display: flex; font-weight: 700; font-size: 15px; line-height: 1; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.5)); }
+.bug { position: fixed; top: 18px; left: 18px; z-index: 20; display: flex; font-weight: 700; font-size: 15px; line-height: 1; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
 .bug > * { display: flex; align-items: center; padding: 9px 13px; }
 .bug-team { gap: 10px; padding-left: 0; text-decoration: none; background: var(--text); color: var(--bg); }
 .bug-num { align-self: stretch; display: grid; place-items: center; width: 34px; background: var(--accent); color: #fff; font-weight: 900; font-size: 18px; }
@@ -117,10 +121,7 @@ body[data-view='brain'] .orb, body[data-view='full'] .orb { pointer-events: auto
 .topfade { position: fixed; top: 0; left: 0; right: 0; height: 84px; z-index: 15; pointer-events: none; background: linear-gradient(var(--bg) 40%, rgba(11, 14, 19, 0)); opacity: 0.92; }
 .story { position: relative; z-index: 10; width: min(540px, 40vw); margin: 0 clamp(20px, 5vw, 72px) 0 auto; pointer-events: none; }
 .step { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 100px 0; }
-.card { pointer-events: auto; background: var(--surface); border-top: 3px solid var(--accent); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); padding: 28px 30px; opacity: 0; transform: translateY(16px); transition: opacity 0.5s, transform 0.6s cubic-bezier(.2,.8,.2,1); }
-/* one card at a time: the others are fully faded (a dimmed card is unreadable text), and can't catch clicks meant for the scene */
-.step:not(.on) .card { pointer-events: none; }
-.step.on .card, .card:focus-within { opacity: 1; transform: none; pointer-events: auto; }
+.card { pointer-events: auto; background: var(--surface); border-top: 3px solid var(--accent); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3); padding: 28px 30px; }
 .kicker { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--accent-ink); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 h1, h2, h3, .p-title, .p-client, p, li { overflow-wrap: break-word; }
 h1, h2, .p-title { font-weight: 900; letter-spacing: -0.035em; line-height: 0.98; margin: 0 0 14px; }
@@ -220,7 +221,7 @@ h2 { font-size: clamp(34px, 3.4vw, 52px); }
 
 .foot { margin: 22px 0 0; font-size: 13.5px; color: var(--muted); }
 
-.goal { position: fixed; left: var(--gx, 50%); top: 40%; z-index: 30; pointer-events: none; font-weight: 900; font-size: clamp(80px, 14vw, 190px); letter-spacing: -0.05em; color: var(--text); text-shadow: 0 6px 0 var(--accent), 0 14px 40px rgba(0, 0, 0, 0.6); opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+.goal { position: fixed; left: 50%; top: 40%; z-index: 30; pointer-events: none; font-weight: 900; font-size: clamp(80px, 14vw, 190px); letter-spacing: -0.05em; color: var(--text); text-shadow: 0 6px 0 var(--accent), 0 14px 40px rgba(0, 0, 0, 0.6); opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
 .goal.show { animation: goal 1.7s cubic-bezier(.2,1.3,.4,1) both; }
 @keyframes goal { 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
 
@@ -294,3 +295,10 @@ h2 { font-size: clamp(34px, 3.4vw, 52px); }
   .bug-team > span:last-child { display: none; }
   .bug-team { gap: 0; padding-right: 0; }
 }
+
+/* ---------- Rendering boundaries: a change inside one of these never makes the browser re-check the rest of the page ---------- */
+.step { contain: layout style; }
+.bug, .jumpnav, .ticker { contain: layout style; will-change: transform; }
+.bug-clock { min-width: 54px; box-sizing: border-box; justify-content: center; font-variant-numeric: tabular-nums; }
+.screen { contain: strict; }
+body:not([data-view='full']) .mouse span { animation-play-state: paused; }
