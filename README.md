@@ -28,3 +28,10 @@ python3 -m http.server 8000
 ## Deploy
 
 Static site — deploys to Vercel as-is (framework: none, no build command).
+
+## The match theme
+
+- Projects are fixtures: `match.opponent` in `js/data.js` names the *problem*, never a person or company. `match.say` holds the two commentary lines.
+- `LINEUP` picks the eleven skills on the tactics board and the projects each was used on. Anything in `SKILLS` that isn't picked shows on the bench.
+- No invented scores, minutes or ratings. The only score on the site is the visitor's own penalty tally.
+- No real club, league or broadcaster branding.

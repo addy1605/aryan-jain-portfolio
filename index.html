@@ -65,6 +65,7 @@
     <a href="#brain" data-nav="brain">Brain</a>
     <a href="#work" data-nav="work">Projects</a>
     <a href="#hands" data-nav="hands">Hands</a>
+    <a href="#career" data-nav="career">Career</a>
     <a href="#pitch" data-nav="pitch">Pitch</a>
   </nav>
 
@@ -84,7 +85,7 @@
         <p class="lede soft">This page moves a camera over a photo as you scroll. Turn on JavaScript to see each project in full.</p>
       </div></section>
     </noscript>
-    <section class="step" id="intro" data-shot="full" data-nav-group="intro">
+    <section class="step" id="intro" data-shot="full" data-nav-group="intro" data-say="The lights are on. Aryan walks out.">
       <div class="card">
         <p class="kicker" data-bind="company">GrowthJockey</p>
         <h1 data-bind="name">Aryan Jain</h1>
@@ -95,11 +96,11 @@
       </div>
     </section>
 
-    <section class="step" id="brain" data-shot="brain" data-nav-group="brain">
+    <section class="step" id="brain" data-shot="brain" data-nav-group="brain" data-say="Head up, reading the game before the pass.">
       <div class="card">
         <p class="kicker">The brain</p>
         <h2>Every project started as a thought.</h2>
-        <p class="lede">The footballs circling my head are my projects. Keep scrolling for each one: first how I thought it through, then the laptop shows what I built. Or jump to one:</p>
+        <p class="lede">The footballs circling my head are my projects. Each one is a match: the problem is the opposition, and you get the thinking first, then what I built. Pick a fixture:</p>
         <ol class="jump" id="jumpList"></ol>
         <h3 class="sub">How I think, every time</h3>
         <ul class="principles" id="principles"></ul>
@@ -108,24 +109,57 @@
 
     <div id="work" data-nav-group="work"></div>
 
-    <section class="step" id="hands" data-shot="hands" data-nav-group="hands">
+    <section class="step" id="hands" data-shot="hands" data-nav-group="hands" data-say="And here comes the team sheet.">
       <div class="card">
         <p class="kicker">The hands</p>
-        <h2>What's in my hands.</h2>
-        <p class="lede">The skills I bring to every project, from scoping the problem to shipping the product.</p>
+        <h2>The starting eleven.</h2>
+        <p class="lede">The skills I pick first. Tap a shirt to see which projects it played in.</p>
+        <div class="board" id="board"></div>
+        <p class="played" id="played" aria-live="polite"></p>
+        <h3 class="sub">On the bench</h3>
         <div class="skills" id="skills"></div>
       </div>
     </section>
 
-    <section class="step" id="pitch" data-shot="feet" data-nav-group="pitch">
+    <section class="step" id="career" data-shot="full" data-label="Club career" data-nav-group="career" data-say="From the academy to the first team.">
       <div class="card">
-        <p class="kicker">The pitch</p>
-        <h2>Off the clock, it's football.</h2>
-        <p class="lede">Number 7, ball at my feet. On the pitch and in product, the goal comes from a hundred small touches nobody remembers. Kick the ball to get in touch.</p>
-        <h3 class="sub">Experience and education</h3>
-        <ul class="exp" id="experience"></ul>
-        <p class="certs" id="certs"></p>
-        <button class="kick" id="kickBtn" type="button">Kick the ball</button>
+        <p class="kicker">Club career</p>
+        <h2>Academy to first team.</h2>
+        <ol class="exp" id="experience"></ol>
+        <h3 class="sub">Trophy cabinet</h3>
+        <ul class="cabinet" id="certs"></ul>
+      </div>
+    </section>
+
+    <section class="step" id="pitch" data-shot="feet" data-nav-group="pitch" data-say="Penalty. You're on it. Pick a corner.">
+      <div class="card">
+        <p class="kicker">The penalty spot</p>
+        <h2>You take this one.</h2>
+        <p class="lede">Pick a corner and beat the keeper. Then let's talk, whether you score or not.</p>
+        <div class="shootout" id="shootout">
+          <svg class="net" viewBox="0 0 300 160" aria-hidden="true">
+            <defs><pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H10M0 0V10" stroke="#eef1f5" stroke-opacity=".28" stroke-width=".8"/></pattern></defs>
+            <rect y="120" width="300" height="40" fill="#1d4a2a"/>
+            <path d="M0 120H300M60 160L74 120M240 160L226 120" stroke="#eef1f5" stroke-opacity=".55" stroke-width="1.5" fill="none"/>
+            <rect x="22" y="14" width="256" height="106" fill="url(#mesh)"/>
+            <path d="M22 121V14H278V121" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+            <ellipse cx="150" cy="150" rx="13" ry="3" fill="#000" fill-opacity=".35"/>
+          </svg>
+          <svg class="keeper" id="keeper" viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M31 50L27 77M49 50L53 77" stroke="#0b0e13" stroke-width="8" stroke-linecap="round"/>
+            <path d="M31 30L13 12M49 30L67 12" stroke="#f2b84b" stroke-width="8" stroke-linecap="round"/>
+            <rect x="26" y="25" width="28" height="29" rx="7" fill="#f2b84b"/>
+            <circle cx="40" cy="14" r="8.5" fill="#b98362"/><path d="M31.500 13a8.500 8.500 0 0 1 17 0q-8-4-17 0" fill="#1b1412"/>
+            <circle cx="12" cy="10" r="6" fill="#fff"/><circle cx="68" cy="10" r="6" fill="#fff"/>
+          </svg>
+          <img class="pen-ball" id="penBall" src="img/ball.webp" width="160" height="160" alt="" />
+          <button type="button" class="zone" data-zone="0" aria-label="Shoot top left"></button>
+          <button type="button" class="zone" data-zone="1" aria-label="Shoot top right"></button>
+          <button type="button" class="zone" data-zone="2" aria-label="Shoot bottom left"></button>
+          <button type="button" class="zone" data-zone="3" aria-label="Shoot bottom right"></button>
+          <button type="button" class="zone" data-zone="4" aria-label="Chip it down the middle"></button>
+        </div>
+        <p class="pen-say" id="penSay" aria-live="polite">Pick a corner.</p>
         <div class="contact" id="contact" tabindex="-1">
           <h3>Let's talk</h3>
           <div class="contact-links" id="contactLinks"></div>
@@ -134,6 +168,8 @@
       </div>
     </section>
   </main>
+
+  <div class="ticker" aria-hidden="true"><b id="tickClock">0'</b><span id="tickSay"></span></div>
 
   <div class="goal" id="goal" aria-hidden="true">Goal</div>
 

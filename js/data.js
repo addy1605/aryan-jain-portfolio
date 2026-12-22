@@ -4,9 +4,12 @@ import { SHOW_CLIENT_NAMES } from './config.js';
 // Names already public on Aryan's resume (Card24.ai, Kanyini, OttoEvents) are written directly.
 const C = (real, anon) => (SHOW_CLIENT_NAMES ? real : anon);
 
+// match: how the project is billed as a fixture. The opponent is the problem, never a person or company.
+// say: the commentary line for the thinking card, then for the building card.
 export const PROJECTS = [
   {
     id: 'command-center',
+    match: { opponent: 'Spreadsheet Sprawl', icon: 'grid', say: ['Data in every corner. Aryan wants one pitch.', 'One platform now, and everyone can see the ball.'] },
     short: 'Command Center',
     category: 'Product · 2026',
     title: 'Digital Operations Command Center',
@@ -39,6 +42,7 @@ export const PROJECTS = [
   },
   {
     id: 'card24',
+    match: { opponent: 'Zero-Click Pages', icon: 'cursor', say: ['358 pages on the pitch, most not touching it.', 'New shape: categories, reviews, banks.'] },
     short: 'Card24.ai',
     category: 'Product + growth · 2026',
     title: 'Card24.ai: from one card to a multi-bank platform',
@@ -68,6 +72,7 @@ export const PROJECTS = [
   },
   {
     id: 'mapinshed',
+    match: { opponent: 'Scattered Profiles', icon: 'pin', say: ['Profiles everywhere, nobody marking them.', 'One view, and every client kept apart.'] },
     short: 'MapInShed',
     category: 'Product · 2026',
     title: 'MapInShed',
@@ -97,6 +102,7 @@ export const PROJECTS = [
   },
   {
     id: 'kanyini-os',
+    match: { opponent: 'Two-Trust Tangle', icon: 'rings', say: ['Two trusts to play for, one dashboard.', 'A CMS made to measure. Tidy finish.'] },
     short: 'Kanyini OS',
     category: 'Product · 2026',
     title: 'Kanyini OS: a custom CMS for kanyiniearth.com',
@@ -125,6 +131,7 @@ export const PROJECTS = [
   },
   {
     id: 'ottoevents',
+    match: { opponent: 'The Four-Part Pitch', icon: 'blocks', say: ['Four features to explain in one move.', 'End to end on his own: plan, design, build.'] },
     short: 'OttoEvents',
     category: 'Website · 2026',
     title: 'OttoEvents marketing website',
@@ -164,10 +171,38 @@ export const SKILLS = [
   { group: 'Platforms and automation', items: ['Google Cloud', 'REST APIs', 'n8n', 'Gallabox', 'Workflow automation', 'AI-assisted development'] },
 ];
 
-export const EXPERIENCE = [
-  { role: 'Associate Product Manager – Digital', org: 'GrowthJockey', when: 'Jan 2026 – present' },
-  { role: 'Software Developer Intern', org: 'Tata Consultancy Services', when: 'May – Jul 2025' },
-  { role: 'B.Tech, Computer Science Engineering', org: 'Vellore Institute of Technology', when: 'Graduated Aug 2026' },
+// The starting eleven, laid out 3-2-2-3 with the attack first. `skill` must match a name in SKILLS;
+// everything in SKILLS that isn't picked here sits on the bench. `in` lists the projects it was used on.
+export const LINEUP = [
+  [
+    { n: 11, skill: 'Python', in: ['card24'] },
+    { n: 9, skill: 'Next.js', in: ['command-center', 'mapinshed', 'ottoevents'] },
+    { n: 7, skill: 'Node.js', in: ['command-center'] },
+  ],
+  [
+    { n: 10, skill: 'UI/UX', in: ['ottoevents'] },
+    { n: 8, skill: 'Information architecture', label: 'Info architecture', in: ['card24', 'ottoevents'] },
+  ],
+  [
+    { n: 6, skill: 'Product requirements', label: 'Requirements', in: ['command-center'] },
+    { n: 4, skill: 'Feature prioritisation', label: 'Prioritisation', in: ['command-center'] },
+  ],
+  [
+    { n: 3, skill: 'GA4', in: ['command-center', 'card24'] },
+    { n: 5, skill: 'Search Console', in: ['command-center', 'card24'] },
+    { n: 2, skill: 'Dashboard development', label: 'Dashboards', in: ['command-center', 'kanyini-os'] },
+  ],
+  [{ n: 1, skill: 'Workflow automation', label: 'Automation', in: ['command-center'] }],
 ];
 
-export const CERTS = ['Microsoft Azure AI-900', 'Google Cloud Digital Leader', 'Deloitte Data Analytics (Forage)'];
+export const EXPERIENCE = [
+  { spell: 'Current club', role: 'Associate Product Manager – Digital', org: 'GrowthJockey', when: 'Jan 2026 – present' },
+  { spell: 'Loan spell', role: 'Software Developer Intern', org: 'Tata Consultancy Services', when: 'May – Jul 2025' },
+  { spell: 'Academy', role: 'B.Tech, Computer Science Engineering', org: 'Vellore Institute of Technology', when: 'Graduated Aug 2026' },
+];
+
+export const CERTS = [
+  { name: 'Azure AI-900', by: 'Microsoft' },
+  { name: 'Cloud Digital Leader', by: 'Google Cloud' },
+  { name: 'Data Analytics', by: 'Deloitte (Forage)' },
+];

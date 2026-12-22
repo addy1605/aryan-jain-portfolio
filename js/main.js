@@ -1,5 +1,5 @@
 import { PERSON, CONTACT } from './config.js';
-import { PROJECTS, PRINCIPLES, SKILLS, EXPERIENCE, CERTS } from './data.js';
+import { PROJECTS, PRINCIPLES, SKILLS, LINEUP, EXPERIENCE, CERTS } from './data.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -34,38 +34,61 @@ const shotVec = (name) => {
 /* ---------- Content ---------- */
 const listHTML = (items) => `<ol class="calls">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
 
+// Crests: original shields. Aryan's carries the 7; the opposition's carries a sign for the problem.
+const ICONS = {
+  grid: '<path d="M13 15h22v20H13zM13 22h22M13 28h22M20 15v20M28 15v20"/>',
+  cursor: '<path d="M18 14l14 12-7 1-3 7zM13 36L35 13"/>',
+  pin: '<path d="M24 37s-9-9-9-15a9 9 0 0 1 18 0c0 6-9 15-9 15z"/><circle cx="24" cy="22" r="3"/>',
+  rings: '<circle cx="19.500" cy="25" r="7.500"/><circle cx="28.500" cy="25" r="7.500"/>',
+  blocks: '<path d="M14 15h8v8h-8zM26 15h8v8h-8zM14 27h8v8h-8zM26 27h8v8h-8z"/>',
+};
+const SHIELD = 'M24 3l19 6v17c0 11-8 18-19 23C13 44 5 37 5 26V9z';
+const crest = (icon) => icon
+  ? `<svg class="crest" viewBox="0 0 48 52" aria-hidden="true"><path d="${SHIELD}" fill="#1a212b" stroke="#9ba6b4" stroke-width="2"/><g fill="none" stroke="#d3d9e1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${ICONS[icon]}</g></svg>`
+  : `<svg class="crest" viewBox="0 0 48 52" aria-hidden="true"><path d="${SHIELD}" fill="#d62b35" stroke="#eef1f5" stroke-width="2"/><text x="24" y="35" text-anchor="middle" font-size="27" font-weight="900" fill="#fff">7</text></svg>`;
+const fixture = (p) => `<p class="fixture"><span class="side">${crest()}${esc(PERSON.firstName)}</span><span class="vs">v</span><span class="side">${crest(p.match.icon)}${esc(p.match.opponent)}</span></p>`;
+const SHIRT = '<svg viewBox="0 0 44 40" aria-hidden="true"><path d="M14 3L3 9l4 10 5-2v20h20V17l5 2 4-10-11-6c-2 4-14 4-16 0z"/></svg>';
+const CUPS = [
+  '<path d="M20 8h24v14c0 9-5 15-12 15s-12-6-12-15zM20 12h-8c0 9 3 14 10 15M44 12h8c0 9-3 14-10 15M32 37v10M22 54h20l-3-7H25z"/>',
+  '<path d="M32 6l6 11 12 2-9 9 2 12-11-6-11 6 2-12-9-9 12-2zM32 36v11M22 54h20l-3-7H25z"/>',
+  '<path d="M14 24a18 18 0 1 1 36 0 18 18 0 0 1-36 0zM14 24h36M32 6c-9 10-9 26 0 36M32 6c9 10 9 26 0 36M32 42v5M22 54h20l-3-7H25z"/>',
+];
+
 function render() {
   const [first, ...rest] = PERSON.name.split(' ');
   const map = { name: PERSON.name, first, last: rest.join(' '), company: PERSON.company, role: PERSON.role, positioning: PERSON.positioning };
   $$('[data-bind]').forEach((el) => (el.textContent = map[el.dataset.bind] ?? ''));
 
-  $('#jumpList').innerHTML = PROJECTS.map((p, i) => `<li><a href="#p-${p.id}"><span>${pad(i + 1)}</span>${esc(p.short)}</a></li>`).join('');
+  $('#jumpList').innerHTML = PROJECTS.map((p) => `<li><a href="#p-${p.id}">${crest(p.match.icon)}<span><strong>${esc(p.short)}</strong><small>v ${esc(p.match.opponent)}</small></span></a></li>`).join('');
   $('#principles').innerHTML = PRINCIPLES.map((p) => `<li><strong>${esc(p.title)}.</strong> ${esc(p.text)}</li>`).join('');
-  $('#experience').innerHTML = EXPERIENCE.map((e) => `<li><strong>${esc(e.role)}</strong><span>${esc(e.when)}</span><em>${esc(e.org)}</em></li>`).join('');
-  $('#certs').textContent = `Certifications: ${CERTS.join(', ')}`;
-  $('#skills').innerHTML = SKILLS.map((g) => `<div class="skill-group"><h3>${esc(g.group)}</h3><p>${g.items.map(esc).join(', ')}</p></div>`).join('');
+  $('#experience').innerHTML = EXPERIENCE.map((e) => `<li><span class="spell">${esc(e.spell)}</span><strong>${esc(e.role)}</strong><em>${esc(e.org)}</em><span class="when">${esc(e.when)}</span></li>`).join('');
+  $('#certs').innerHTML = CERTS.map((c, i) => `<li><svg viewBox="0 0 64 60" aria-hidden="true">${CUPS[i % CUPS.length]}</svg><strong>${esc(c.name)}</strong><span>${esc(c.by)}</span></li>`).join('');
+
+  $('#board').innerHTML = LINEUP.map((row) => `<div class="line">${row.map((p) => `<button type="button" class="player" data-skill="${esc(p.skill)}" aria-pressed="false"><span class="shirt">${SHIRT}<b>${p.n}</b></span>${esc(p.label || p.skill)}</button>`).join('')}</div>`).join('');
+  const picked = new Set(LINEUP.flat().map((p) => p.skill));
+  $('#skills').innerHTML = SKILLS.map((g) => `<div class="skill-group"><h4>${esc(g.group)}</h4><p>${g.items.filter((s) => !picked.has(s)).map(esc).join(', ')}</p></div>`).join('');
 
   // Each project: one stop in the brain (thinking), one at the hands (building).
   $('#work').innerHTML = PROJECTS.map((p, i) => {
     const n = pad(i + 1);
     return `
-    <article class="step project" id="p-${p.id}" data-shot="brain" data-i="${i}">
+    <article class="step project" id="p-${p.id}" data-shot="brain" data-i="${i}" data-say="${esc(p.match.say[0])}">
       <div class="card">
-        <div class="p-head"><span class="p-num" aria-hidden="true">${n}</span>
-          <div><p class="kicker"><span class="pill pill-brain">How I thought</span>${esc(p.category)}</p>
-          <h3 class="p-title">${esc(p.title)}</h3><p class="p-client">${esc(p.client)}</p></div></div>
-        <h4>The problem</h4><p>${esc(p.think.problem)}</p>
-        <h4>What I noticed</h4><p class="insight">${esc(p.think.insight)}</p>
-        <h4>The calls I made</h4>${listHTML(p.think.decisions)}
+        <p class="kicker"><span class="pill pill-brain">Match report</span>${esc(p.category)}</p>
+        <h3 class="p-title">${esc(p.title)}</h3><p class="p-client">${esc(p.client)}</p>
+        ${fixture(p)}
+        <h4>The opposition <small>the problem</small></h4><p>${esc(p.think.problem)}</p>
+        <h4>Reading the game <small>what I noticed</small></h4><p class="insight">${esc(p.think.insight)}</p>
+        <h4>Key moments <small>the calls I made</small></h4><ol class="moments">${p.think.decisions.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
       </div>
     </article>
-    <article class="step project" data-shot="hands" data-i="${i}" aria-label="${esc(p.title)}: what I built">
+    <article class="step project" data-shot="hands" data-i="${i}" data-say="${esc(p.match.say[1])}" aria-label="${esc(p.title)}: what I built">
       <div class="card">
-        <p class="kicker"><span class="pill pill-hands">What I built</span>${n} ${esc(p.short)}</p>${p.shot ? `
+        <p class="kicker"><span class="pill pill-hands">On the ball</span>${n} ${esc(p.short)}: what I built</p>${p.shot ? `
         <img class="shot" src="${esc(p.shot)}" alt="Screen from ${esc(p.title)}" width="1280" height="800" loading="lazy" />` : ''}
         ${listHTML(p.build.items)}
-        <h4>Tools</h4><ul class="chips">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-        <h4>Where it landed</h4><p>${esc(p.build.outcome)}</p>
+        <h4>Kit bag <small>tools</small></h4><ul class="chips">${p.build.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+        <div class="fulltime"><h4>Full time <small>where it landed</small></h4><p>${esc(p.build.outcome)}</p></div>
       </div>
     </article>`;
   }).join('');
@@ -136,7 +159,15 @@ function onScroll() {
   if (near !== active) activate(near);
   const max = document.documentElement.scrollHeight - innerHeight;
   const clock = `${Math.round((max > 0 ? scrollY / max : 0) * 90)}'`;
-  if (clockEl.textContent !== clock) clockEl.textContent = clock;
+  if (clockEl.textContent !== clock) { clockEl.textContent = clock; $('#tickClock').textContent = clock; }
+}
+
+// Commentary: a lower-third line for whatever is on screen
+function say(text) {
+  const el = $('#tickSay');
+  if (!text || el.textContent === text) return;
+  el.textContent = text;
+  if (!reduce) el.animate([{ transform: 'translateY(60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
 function activate(step) {
@@ -149,7 +180,8 @@ function activate(step) {
   $$('.orb').forEach((o) => o.classList.toggle('active', Number(o.dataset.go) === i));
   if (i != null) ring.target = -(i / PROJECTS.length) * Math.PI * 2;
   if (view === 'hands') setScreen(i);
-  $('#now').textContent = i != null ? `${view === 'brain' ? 'Brain' : 'Hands'} ${pad(i + 1)}/${pad(PROJECTS.length)} ${PROJECTS[i].short}` : LABELS[view];
+  $('#now').textContent = i != null ? `${view === 'brain' ? 'Brain' : 'Hands'} ${pad(i + 1)}/${pad(PROJECTS.length)} ${PROJECTS[i].short}` : step.dataset.label || LABELS[view];
+  say(step.dataset.say);
   const g = step.closest('[data-nav-group]')?.dataset.navGroup;
   $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === g));
 }
@@ -218,7 +250,12 @@ function frame(now) {
 function jumpTo(el, block = 'start') {
   if (!el) return;
   const go = () => {
-    el.scrollIntoView({ behavior: 'auto', block });
+    // a card taller than the window starts at its top, not in its middle; on phones it sits under the picture
+    const card = el.querySelector('.card');
+    const r = card?.getBoundingClientRect();
+    if (r && phone()) scrollTo(0, scrollY + r.top - innerHeight * 0.45);
+    else if (r && r.height > innerHeight - 150) scrollTo(0, scrollY + r.top - 84);
+    else el.scrollIntoView({ behavior: 'auto', block });
     onScroll();
     cam.cur = [...cam.tgt];
     if (ring.target != null) { ring.angle = ring.target; ring.target = null; } // the orbit is already in place after the cut
@@ -229,51 +266,80 @@ function jumpTo(el, block = 'start') {
   setTimeout(go, 140);
 }
 
-/* ---------- Kick ---------- */
-let kicking = false;
-function kick() {
+/* ---------- Team sheet ---------- */
+function showPlayer(skill) {
+  const p = LINEUP.flat().find((x) => x.skill === skill);
+  $$('.player').forEach((b) => b.setAttribute('aria-pressed', b.dataset.skill === skill));
+  $('#played').innerHTML = `<strong>${esc(p.skill)}</strong> played in ${p.in.map((id) => `<a href="#p-${id}">${esc(PROJECTS.find((x) => x.id === id).short)}</a>`).join(', ')}`;
+}
+
+/* ---------- Penalty ----------
+   Five places to aim; the keeper guesses one. Contact details stay visible either way. */
+const ZONES = [[15, 22], [85, 22], [15, 62], [85, 62], [50, 19]]; // % of the shootout box
+const DIVES = [[-34, -10, -62], [34, -10, 62], [-27, 7, -78], [27, 7, 78], [0, -16, 0]]; // keeper: x% and y% of the box height/width, tilt
+let kicking = false, shots = 0, goals = 0;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function kick(zone = Math.floor(Math.random() * 5)) {
   if (kicking) return;
   kicking = true;
   const pitch = $('#pitch');
-  const img = $('#ball img');
-  const go = () => {
-    $('#ball').classList.add('kicked');
-    if (reduce) {
-      $('#goal').classList.add('show');
-      setTimeout(() => { $('#goal').classList.remove('show'); $('#ball').classList.remove('kicked'); kicking = false; }, 1200);
-      return scored();
-    }
-    // a lofted shot away from the camera, drawn to stay on screen at the feet close-up:
-    // it rises, peaks, drops toward the far side and gets smaller with distance; spin slows as it travels
-    const shot = img.animate([
+  if (active !== pitch) { jumpTo(pitch, 'center'); await wait(reduce ? 50 : 420); }
+  const box = $('#shootout'), pen = $('#penBall'), keeper = $('#keeper'), ball = $('#ball'), img = $('#ball img');
+  const guess = Math.floor(Math.random() * 5);
+  const saved = guess === zone;
+  const w = box.clientWidth, h = box.clientHeight;
+  box.classList.add('busy');
+  $('#penSay').textContent = 'Up steps number 7…';
+
+  const dx = ((ZONES[zone][0] - 50) / 100) * w, dy = ((ZONES[zone][1] - 90) / 100) * h;
+  const [kx, ky, tilt] = DIVES[guess];
+  const fly = { duration: reduce ? 1 : 620, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' };
+  const a1 = pen.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) rotate(${dx < 0 ? -420 : 420}deg) scale(.62)` }], fly);
+  const a2 = keeper.animate([{ transform: 'none' }, { transform: `translate(${(kx / 100) * w}px, ${(ky / 100) * h}px) rotate(${tilt}deg)` }], { ...fly, delay: reduce ? 0 : 90 });
+  // the ball at his feet goes at the same time: up, away from the camera, smaller with distance
+  let far;
+  if (!reduce) {
+    ball.classList.add('kicked');
+    far = img.animate([
       { transform: 'translate(0,0) rotate(0) scale(1)', offset: 0 },
       { transform: 'translate(-45px,-190px) rotate(-200deg) scale(0.8)', offset: 0.2 },
       { transform: 'translate(-95px,-310px) rotate(-360deg) scale(0.62)', offset: 0.42 },
       { transform: 'translate(-145px,-350px) rotate(-470deg) scale(0.48)', offset: 0.62 },
       { transform: 'translate(-190px,-325px) rotate(-540deg) scale(0.37)', offset: 0.82, opacity: 1 },
       { transform: 'translate(-220px,-290px) rotate(-575deg) scale(0.3)', offset: 1, opacity: 0 },
-], { duration: 1300, easing: 'cubic-bezier(.2,.55,.4,1)', fill: 'forwards' });
-    setTimeout(() => $('#goal').classList.add('show'), 1050);
-    setTimeout(scored, 1250);
-    shot.finished.then(() => new Promise((r) => setTimeout(r, 900))).then(() => {
-      $('#goal').classList.remove('show');
-      shot.cancel();
-      // the ball rolls back to his feet from the left: one turn per circumference travelled
-      return img.animate([
-        { transform: 'translate(-520px,0) rotate(-372deg)', opacity: 0 },
-        { transform: 'translate(-420px,0) rotate(-300deg)', opacity: 1, offset: 0.12 },
-        { transform: 'translate(0,0) rotate(0)', opacity: 1 },
-      ], { duration: 1100, easing: 'cubic-bezier(.2,.7,.25,1)' }).finished;
-    }).then(() => { $('#ball').classList.remove('kicked'); kicking = false; });
-  };
-  const scored = () => { const c = $('#contact'); c.classList.add('scored'); c.focus({ preventScroll: true }); };
-  if (active !== pitch) { jumpTo(pitch, 'center'); setTimeout(go, reduce ? 50 : 320); }
-  else go();
+    ], { duration: 1100, easing: 'cubic-bezier(.2,.55,.4,1)', fill: 'forwards' });
+  }
+  await a1.finished;
+  shots++;
+  if (!saved) {
+    goals++;
+    $('#goal').classList.add('show');
+    $('#contact').classList.add('scored');
+  }
+  $('#penSay').textContent = `${saved ? 'Saved! The keeper guessed right.' : 'Goal! Now say hello.'} You've scored ${goals} of ${shots}.`;
+  say(saved ? 'Saved! Great hands. Go again.' : 'What a finish. Time to talk to Aryan.');
+  await wait(1500);
+  $('#goal').classList.remove('show');
+  a1.cancel(); a2.cancel();
+  if (far) {
+    far.cancel();
+    // the ball rolls back to his feet from the left: one turn per circumference travelled
+    await img.animate([
+      { transform: 'translate(-520px,0) rotate(-372deg)', opacity: 0 },
+      { transform: 'translate(-420px,0) rotate(-300deg)', opacity: 1, offset: 0.12 },
+      { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+    ], { duration: 900, easing: 'cubic-bezier(.2,.7,.25,1)' }).finished;
+    ball.classList.remove('kicked');
+  }
+  box.classList.remove('busy');
+  kicking = false;
 }
 
 /* ---------- Boot ---------- */
 render();
 setScreen(null);
+showPlayer('Next.js');
 orbs = $$('.orb');
 balls = orbs.map((o) => o.querySelector('.orb-ball'));
 const remeasure = () => {
@@ -295,7 +361,11 @@ $('#ring').addEventListener('pointerout', () => (ring.hover = false));
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]');
   if (g) { e.preventDefault(); jumpTo(document.getElementById(`p-${PROJECTS[Number(g.dataset.go)].id}`), 'center'); return; }
-  if (e.target.closest('#ball, #kickBtn')) { kick(); return; }
+  const z = e.target.closest('.zone');
+  if (z) { kick(Number(z.dataset.zone)); return; }
+  if (e.target.closest('#ball')) { kick(); return; }
+  const pl = e.target.closest('.player');
+  if (pl) { showPlayer(pl.dataset.skill); return; }
   const a = e.target.closest('a[href^="#"]');
   if (a && a.getAttribute('href').length > 1) {
     const el = document.querySelector(a.getAttribute('href'));
