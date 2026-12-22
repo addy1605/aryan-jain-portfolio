@@ -37,6 +37,24 @@ body.cut .stage { opacity: 0; transition-duration: 0.12s; }
 .scene { position: absolute; inset: 0; width: 3840px; height: 1836px; display: block; }
 .patch { position: absolute; left: calc(var(--ox) + 166px); top: 1266px; width: 180px; height: 196px; }
 
+/* Crowd cards, held up in the stands on either side of him */
+.crowd { position: absolute; left: 1080px; top: 432px; width: 1620px; height: 290px; }
+
+/* Floodlights: darkness over the picture, and five banks that strike one after another */
+.night { display: none; }
+.lights-off .night { display: block; position: absolute; inset: 0; background: #03050a; box-shadow: 0 0 0 2500px #03050a; animation: dawn 2.3s linear both; }
+.night i { position: absolute; width: 134px; height: 11px; border-radius: 6px; background: #fffdf6; box-shadow: 0 0 26px 10px rgba(255, 244, 214, 0.75), 0 0 150px 60px rgba(255, 236, 190, 0.35); opacity: 0; animation: strike 0.5s linear both; }
+.night i:nth-child(1) { left: 953px; top: 254px; animation-delay: 0.35s; }
+.night i:nth-child(2) { left: 2453px; top: 272px; animation-delay: 0.65s; }
+.night i:nth-child(3) { left: 1253px; top: 272px; animation-delay: 0.95s; }
+.night i:nth-child(4) { left: 2153px; top: 283px; animation-delay: 1.2s; }
+.night i:nth-child(5) { left: 1553px; top: 283px; animation-delay: 1.45s; }
+@keyframes strike { 0% { opacity: 0; } 8% { opacity: 1; } 22% { opacity: 0.25; } 40%, 100% { opacity: 1; } }
+/* each bank that strikes takes a step of the darkness away */
+@keyframes dawn { 0%, 15% { opacity: 0.97; } 17%, 28% { opacity: 0.9; } 30%, 41% { opacity: 0.78; } 43%, 52% { opacity: 0.62; } 54%, 63% { opacity: 0.44; } 65%, 72% { opacity: 0.26; } 100% { opacity: 0; } }
+.lights-off .ring { animation: ringin 0.7s 1.9s both; }
+@keyframes ringin { from { opacity: 0; } }
+
 /* Laptop screen: content drawn in photo pixels, so it zooms with the camera */
 .screen { position: absolute; left: calc(var(--ox) + 389px); top: 552px; width: 243px; height: 151px; overflow: hidden; border-radius: 2px;
   background: linear-gradient(180deg, #121a2c, #0a0f1b); box-shadow: 0 0 22px rgba(120, 160, 255, 0.25); }

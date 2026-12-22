@@ -34,6 +34,15 @@
   </script>
   <link rel="preload" as="image" href="img/scene.webp" />
   <link rel="stylesheet" href="styles.css" />
+  <script>
+    // Floodlights: open in the dark once per visit. Decided before first paint, so the lit picture never flashes first.
+    try {
+      if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('lit')) {
+        document.documentElement.classList.add('lights-off');
+        sessionStorage.setItem('lit', '1');
+      }
+    } catch (e) { /* storage blocked: just start with the lights on */ }
+  </script>
   <noscript><style>
     /* without the camera script: a still of the whole scene and fully visible cards */
     .world, .ring, .scroll-hint, .jumpnav { display: none; }
@@ -49,9 +58,11 @@
   <div class="stage" id="stage" aria-hidden="true">
     <div class="world" id="world">
       <img class="scene" src="img/scene.webp" width="3840" height="1836" alt="" />
+      <canvas class="crowd" id="crowd" width="1620" height="290"></canvas>
       <img class="patch" src="img/patch.webp" width="180" height="196" alt="" />
       <div class="screen" id="screen"><div class="screen-inner" id="screenInner"></div></div>
       <button class="ball" id="ball" type="button" tabindex="-1" aria-label="Kick the ball"><img src="img/ball.webp" width="160" height="160" alt="" /></button>
+      <div class="night" id="night"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
     <div class="ring" id="ring"></div>
   </div>

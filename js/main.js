@@ -154,6 +154,8 @@ function onScroll() {
   const b = i < steps.length - 1 ? shotVec(steps[i + 1].dataset.shot) : a;
   const e = smooth(clamp((t - 0.2) / 0.6, 0, 1));
   cam.tgt = a.map((v, k) => v + (b[k] - v) * e);
+  if (party != null && Math.abs(scrollY - party) > 40) party = null;
+  if (party != null) cam.tgt = shotVec('full');
   if (reduce) cam.cur = [...cam.tgt];
   const near = t < 0.5 ? steps[i] : steps[i + 1] || steps[i];
   if (near !== active) activate(near);
@@ -170,8 +172,76 @@ function say(text) {
   if (!reduce) el.animate([{ transform: 'translateY(60%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
+/* ---------- Crowd cards ----------
+   Every seat holds up a card: red, or white where the letters are. They go up as a wave across the stand. */
+const FONT = {
+  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+  N: ['10001', '11001', '10101', '10101', '10011', '10001', '10001'],
+  7: ['11111', '00001', '00010', '00100', '00100', '01000', '01000'],
+};
+const crowd = { cv: $('#crowd'), cards: [], t: 0, up: false, raf: 0 };
+function seatCrowd() {
+  const PX = 16, PY = 24; // one letter pixel = 2 x 2 cards
+  const block = (word, x0, cols, start) => {
+    for (let c = 0; c < cols * 2; c++) for (let r = 0; r < 22; r++) {
+      const col = (c >> 1) - start, row = (r >> 1) - 2;
+      const on = FONT[word[Math.floor(col / 6)]]?.[row]?.[((col % 6) + 6) % 6] === '1' && col >= 0;
+      // the odd empty seat, more of them toward the edges
+      const edge = Math.min(c, cols * 2 - 1 - c, r + 1, 22 - r);
+      if (!on && Math.random() < (edge < 3 ? 0.4 : 0.05)) continue;
+      const l = 0.8 + Math.random() * 0.2;
+      crowd.cards.push({ x: x0 + c * (PX / 2), y: 10 + r * (PY / 2) + Math.random() * 1.5, fill: on ? `rgb(${245 * l | 0},${242 * l | 0},${234 * l | 0})` : `rgb(${190 * l | 0},${32 * l | 0},${42 * l | 0})`, d: Math.random() * 0.12 });
+    }
+  };
+  block(PERSON.jersey.name, 0, 36, 5);
+  block(PERSON.jersey.number, 1056, 34, 15);
+}
+function drawCrowd() {
+  const g = crowd.cv.getContext('2d');
+  g.clearRect(0, 0, crowd.cv.width, crowd.cv.height);
+  if (crowd.t <= 0) return;
+  for (const c of crowd.cards) {
+    const k = clamp((crowd.t * 1.4 - (c.x / 1620) - c.d) / 0.22, 0, 1); // 0 = in the lap, 1 = held up
+    if (!k) continue;
+    g.fillStyle = c.fill;
+    g.fillRect(c.x, c.y + (1 - k) * 8, 7, 10.5 * k);
+  }
+}
+function setCrowd(up) {
+  if (crowd.up === up) return;
+  crowd.up = up;
+  if (!crowd.cards.length) seatCrowd();
+  if (reduce) { crowd.t = up ? 1 : 0; return drawCrowd(); }
+  cancelAnimationFrame(crowd.raf);
+  let prev = performance.now();
+  const tick = (now) => {
+    crowd.t = clamp(crowd.t + ((up ? 1 : -2) * (now - prev)) / 1300, 0, 1);
+    prev = now;
+    drawCrowd();
+    if (crowd.t !== (up ? 1 : 0)) crowd.raf = requestAnimationFrame(tick);
+  };
+  crowd.raf = requestAnimationFrame(tick);
+}
+
+/* After the first goal the camera pulls back so you can see the stands. Scrolling takes the camera back at once. */
+let party = null; // scroll position it started from
+async function celebrate() {
+  party = scrollY;
+  onScroll();
+  setCrowd(true);
+  say('The whole stand is on its feet!');
+  for (let i = 0; i < 34 && party != null; i++) await wait(100);
+  party = null;
+  onScroll();
+  setCrowd(active?.id === 'career');
+  if (active?.id === 'pitch') say('What a finish. Time to talk to Aryan.');
+}
+
 function activate(step) {
   active = step;
+  setCrowd(step.id === 'career' || party != null);
   const view = step.dataset.shot;
   const i = step.dataset.i != null ? Number(step.dataset.i) : null;
   document.body.dataset.view = view;
@@ -222,7 +292,7 @@ let lastT = '', lastGx = '';
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  const k = reduce ? 1 : 1 - Math.exp(-dt * 8);
+  const k = reduce ? 1 : 1 - Math.exp(-dt * (party != null ? 3.5 : 8));
   cam.cur = cam.cur.map((v, i) => v + (cam.tgt[i] - v) * k);
   const [fx, fy, z, ax, ay] = cam.cur;
   const s = (z * innerHeight) / 1536;
@@ -321,6 +391,7 @@ async function kick(zone = Math.floor(Math.random() * 5)) {
   say(saved ? 'Saved! Great hands. Go again.' : 'What a finish. Time to talk to Aryan.');
   await wait(1500);
   $('#goal').classList.remove('show');
+  if (!saved && goals === 1 && !reduce && active === pitch) await celebrate();
   a1.cancel(); a2.cancel();
   if (far) {
     far.cancel();
@@ -355,6 +426,11 @@ new ResizeObserver(remeasure).observe($('#story'));
 remeasure();
 cam.cur = [...cam.tgt];
 requestAnimationFrame(frame);
+
+// lights: clear the opening when it ends, or straight away if someone starts using the page
+const lightsOn = () => document.documentElement.classList.remove('lights-off');
+$('#night').addEventListener('animationend', (e) => { if (e.animationName === 'dawn') setTimeout(lightsOn, 400); });
+['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((t) => addEventListener(t, lightsOn, { once: true, passive: true }));
 
 $('#ring').addEventListener('pointerover', () => (ring.hover = true));
 $('#ring').addEventListener('pointerout', () => (ring.hover = false));
